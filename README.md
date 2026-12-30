@@ -122,7 +122,7 @@ bash scripts/isolated-load.sh --fail-closed  # disposable OpenCode 2.6.7 load
 
 The GUI tests run in Node against a strict mock host that checks every spec/service/context member against the OpenCode 2.6.7 declaration allowlist (`tests/contracts/`). The GUI half cannot run on this Linux worker (no Desktop binary), so its live check is separate.
 
-`EVIDENCE.md` records the live Hardwire 1.1.19 verification (real daemon, real QEMU ESP32-C5 headless run, real AVR Uno build, `#workbench` page in the OpenCode browser).
+`EVIDENCE.md` records the live Hardwire 1.1.19 verification (real daemon, real QEMU ESP32-C5 headless run, real AVR Uno build, `#workbench` page in the OpenCode browser) and the 1.1.22 upgrade check.
 
 ## Limitations
 
@@ -142,10 +142,15 @@ The GUI tests run in Node against a strict mock host that checks every spec/serv
 - `gui/plugin.toml`, `gui/init.js` — Desktop GUI plugin (browser contract, workbench link hash, `/hardwire` command)
 - `skill.ts` — bundled OpenCode `hardwire` skill content (registered by the server plugin)
 - `hardwire-skills.ts` — locates and reads Hardwire's built-in hardware skills for `hardwire_skill`
-- `scripts/` — `test.sh`, `lab.sh`, `isolated-load.sh`, `patch-hardwire.py`, `install-windows.ps1`
+- `scripts/` — `test.sh`, `lab.sh`, `isolated-load.sh`, `patch-hardwire.py`, `install-windows.ps1`, `upstream-watch.py` (upstream Keven-Crick/hardwire release/API/patch-target watcher)
 - `tests/` — GUI/package/patch tests, contract allowlist and schema
 - `eval/` — `evaluate.sh`, `criteria.md`, `results/`
 - `deploy/` — target manifest and deployment notes (no secrets)
 - `docs/` — OKF v0.3 documentation bundle
 - `EVIDENCE.md` — recorded verification
 - `PROJECT.md` — charter, victory criteria, stage, evaluation plan
+
+
+## Keeping up with upstream Hardwire
+
+`python3 scripts/upstream-watch.py` checks the latest Keven-Crick/hardwire release, the watched files this plugin depends on (`api-contract.json`, `server.py`, `static/js/main.js`, `static/css/shell.css`, `skills.py`), the skills listing and whether the patch patterns still exist. It writes snapshots, diffs and `latest-report.md` under `~/lab/operations/hardwire-watch/` (public data only, never committed) and exits 0 for OK or CHANGED, 1 for FAILED. A daily lab automation reviews the report and updates the pinned Hardwire copy (1.1.22 at present) when the change is compatible.

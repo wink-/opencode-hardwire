@@ -14,7 +14,7 @@ status: stable
 
 **Decision:** `opencode-hardwire` is a thin OpenCode V2 server plugin that spawns `hardwire --no-open` and calls its loopback `/api/*` endpoints. Hardwire remains the single source of truth for board facts, build/flash behavior and simulators.
 
-**Consequences:** The plugin depends on Hardwire's HTTP API (alpha, 1.1.19 verified). Upgrading Hardwire may require updating request/response assumptions; tests use a fake server and live evidence pins 1.1.19.
+**Consequences:** The plugin depends on Hardwire's HTTP API (alpha, 1.1.19 and 1.1.22 verified). Upgrading Hardwire may require updating request/response assumptions; tests use a fake server and live evidence pins 1.1.19.
 
 ## D2 — OpenCode is the agent; do not wrap Hardwire's agent loop
 
@@ -52,7 +52,7 @@ status: stable
 
 ## D7 — Tests use a fake Hardwire server plus live evidence
 
-**Decision:** Bun tests spawn a fake Hardwire process enforcing Host/Cookie/Origin/token semantics and exercising all tool paths. A separate live run against Hardwire 1.1.19 (AVR Uno build, QEMU ESP32-C5 flash/monitor, debug registers) is recorded in `EVIDENCE.md`; the fake server is never presented as live Hardwire.
+**Decision:** Bun tests spawn a fake Hardwire process enforcing Host/Cookie/Origin/token semantics and exercising all tool paths. A separate live run against Hardwire 1.1.19 (AVR Uno build, QEMU ESP32-C5 flash/monitor, debug registers) plus the 1.1.22 upgrade check are recorded in `EVIDENCE.md`; the fake server is never presented as live Hardwire.
 
 ## D8 — Desktop workbench tab via the browser contract and `#workbench`, not `ui.embed`
 
@@ -77,4 +77,4 @@ status: stable
 
 **Decision:** The server plugin registers a concise bundled OpenCode `hardwire` skill with `ctx.skill.transform` (workflow, board types, confirmation rules, workbench tab, how to load Hardwire skills). A new `hardwire_skill` tool locates and parses Hardwire's own `skills/*.md` files (mirroring `skills.py` sections/`Needs:` and extra pages) and returns the list, an overview, or a section with its needed sections. Resolution uses the `skillsDir` option, then `cwd/hardwire/skills`, then a Python import probe for the configured command; failure is a clear `skills_unavailable` error.
 
-**Consequences:** OpenCode agents get the same hardware know-how as Hardwire's own agent without using Hardwire chat. Skill text can mention Hardwire's `find`/`run`; the bundled skill explains those are Hardwire-chat shortcuts and points at the skills `dir` for helper scripts. Hardwire skill format is parsed from 1.1.19 and fails closed on unexpected files.
+**Consequences:** OpenCode agents get the same hardware know-how as Hardwire's own agent without using Hardwire chat. Skill text can mention Hardwire's `find`/`run`; the bundled skill explains those are Hardwire-chat shortcuts and points at the skills `dir` for helper scripts. Hardwire skill format is parsed from 1.1.19/1.1.22 and fails closed on unexpected files.

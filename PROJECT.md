@@ -8,7 +8,7 @@ x-lab-stage: evaluated
 x-lab-target: "opencode-plugin"
 x-lab-victory: "An OpenCode V2 server plugin that starts or connects to a local Hardwire daemon, opens a Hardwire chat per OpenCode session/board, and exposes status, open, build, flash, monitor and virtual-board tools with tests, isolated-server load verification, and a real Hardwire headless run"
 x-lab-created: "2026-12-30T15:18:43Z"
-x-lab-updated: "2026-12-30T17:26:18Z"
+x-lab-updated: "2026-12-30T17:47:07Z"
 ---
 
 # opencode-hardwire
@@ -27,6 +27,7 @@ OpenCode agents can write firmware; Hardwire supplies the missing board layer: b
 - Bundled OpenCode `hardwire` skill registered at setup (`ctx.skill.transform`); Hardwire skill files read from `skillsDir`, `cwd/hardwire/skills` or a Python probe.
 - Desktop GUI half (`gui/`): opens the Hardwire workbench in the routed session's side-panel browser tab through `Contracts.Use("browser")`, using the `#workbench` fragment handled by the patched Hardwire page (rail/chat/composer hidden, workbench only), records auto-open per session, and offers `/hardwire`.
 - Job handling: polls/wait for long Hardwire jobs, converts Hardwire refusals into clear tool errors, caps output size, never logs tokens/cookies or credentials.
+- Upstream watch: `scripts/upstream-watch.py` snapshots releases and the files/patch targets this plugin depends on (daily lab automation reviews changes).
 - Tests (Bun + fake Hardwire server), GUI/package/patch tests against the OpenCode 2.6.7 declaration allowlist, isolated OpenCode 2.6.7 load, live headless Hardwire verification (QEMU ESP32-C5 serial/monitor/debug, AVR Uno build), live `#workbench` page check, and OKF docs.
 
 ## Victory criteria
@@ -34,7 +35,7 @@ OpenCode agents can write firmware; Hardwire supplies the missing board layer: b
 - `bun test` covers options validation, token/cookie/origin auth, status, open/reuse chats, build/flash/monitor/virtual arguments, real-board confirmation, slow-job polling, start failures, dispose cleanup and tool registration; all pass.
 - `bash scripts/isolated-load.sh --fail-closed` passes against OpenCode 2.6.7: plugin active with eight tools listed, bundled skill registered; invalid options fail closed.
 - GUI/package/patch tests pass (`tests/test-package.mjs`, `tests/test-gui.mjs`, `tests/test-patch.mjs`), and the live `#workbench` page shows only the workbench with Hardwire's rail/chat hidden.
-- Live against Hardwire 1.1.19: status reports boards/tools; `hardwire_build` builds the Uno blink sketch to a 5,753-byte hex; `hardwire_flash` floads the ESP32-C5 tick image into headless QEMU; `hardwire_monitor` returns the tick lines; `hardwire_virtual` reads QEMU debug registers.
+- Live against Hardwire 1.1.19 (and upgrade check on 1.1.22): status reports boards/tools; `hardwire_build` builds the Uno blink sketch to a 5,753-byte hex; `hardwire_flash` floads the ESP32-C5 tick image into headless QEMU; `hardwire_monitor` returns the tick lines; `hardwire_virtual` reads QEMU debug registers.
 - No token/cookie appears in logs, tool output or errors.
 
 ## Non-goals

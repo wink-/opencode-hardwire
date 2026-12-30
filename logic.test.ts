@@ -131,7 +131,7 @@ describe("HardwireService against fake Hardwire", () => {
   test("status starts the daemon, authenticates, summarizes and never logs tokens", async () => {
     const { service, logs } = make()
     const status = await service.status("ses-1")
-    expect(status.hardwire).toBe("1.1.19")
+    expect(status.hardwire).toBe("1.1.22")
     expect(status.connected).toBe(true)
     expect(status.activeChat).toBeNull()
     expect(status.tools.installed).toEqual(["arduino-cli 1.6.1", "qemu-system-riscv32 9.2.2"])

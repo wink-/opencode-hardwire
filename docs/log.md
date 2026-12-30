@@ -1,6 +1,7 @@
 # Documentation Update Log
 
 ## 2026-12-30
+* **Update**: Added `scripts/upstream-watch.py` (Keven-Crick/hardwire release + watched files + patch-pattern checks, snapshots/diffs under lab operations) and bumped the live Hardwire checkout and documented pin to 1.1.22 (patch re-applied; no breaking changes since 1.1.19).
 * **Update**: Added the bundled OpenCode `hardwire` skill (`skill.ts`, registered with `ctx.skill.transform`), the `hardwire_skill` tool and `hardwire-skills.ts` parser/locator for Hardwire's built-in skills (`bare-metal`, `sensor-driver`, `github-leapfrog`, `print3d-enclosure`, `reverse-engineering`, `team-scale`), plus `skillsDir` option; recorded D10 and live skill/skill-tool verification.
 * **Update**: Added the Desktop GUI half (`gui/plugin.toml`, `gui/init.js`): browser-contract workbench tab with `#workbench`, session store auto-open flag, `/hardwire` command; server RPC `opencode.hardwire/view`; Hardwire patch script (`scripts/patch-hardwire.py`: `#workbench` adopted stylesheet + persistent browser cookie), Windows installer, and GUI/package/patch tests. Recorded D8/D9 and live `#workbench` page verification.
 * **Update**: Live Hardwire 1.1.19 headless verification and PASS evaluation recorded (`eval/results/20261230T152625Z.log`); stage evaluated.

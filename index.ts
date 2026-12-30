@@ -31,6 +31,7 @@ type Ctx = {
   }
 }
 
+// Verified against Hardwire 1.1.19 through 1.1.22 (scripts/patch-hardwire.py covers both).
 // Server-plugin RPC for the Desktop GUI half (opencode-hardwire): it asks for a fresh single-use
 // Hardwire UI link to show in its embedded workbench panel.
 const RPC_ID = "opencode.hardwire"

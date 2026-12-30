@@ -45,6 +45,11 @@ A Hardwire 1.1.19 checkout, launched via plugin config `command:["python3","-m",
 - `live-log.txt`: only `[hardwire] server started port=8765`; token/cookie grep = 0 occurrences in logs and results.
 - Dispose stopped Hardwire + QEMU; no leftover `qemu-system-riscv32` processes.
 
+## Upstream Hardwire 1.1.22 upgrade check (2026-12-30)
+
+- Upstream released v1.1.20, v1.1.21 and v1.1.22 on 2026-12-30; `scripts/upstream-watch.py` reports latest `v1.1.22` and both patch patterns still present. Changes 1.1.19→1.1.22 add Cardputer/Cardputer-Adv virtual keyboards, DeepSeek/Qwen agent presets, docs and Chinese README; no breaking changes to the server auth/cookie line, `main.js` layout, skills format or the `opencode-hardwire` request/response usage.
+- Installed the patched 1.1.22 source at `~/.local/share/hardwire` (1.1.19 backup at `archive/hardwire-live-1.1.19-patched`), kept `port: 8765` and the persisted `browser_cookie`; `hardwire_status` reports `hardwire 1.1.22`, 47 virtual boards ready including `m5stack-cardputer-adv`; the workbench tab reloaded on `#workbench` with `.rail`/`.chat` hidden and `.work` visible. `scripts/upstream-watch.py` rerun with pinned `1.1.22` reports Status OK.
+
 ## Not verified / limitations (server tools)
 
 - In-page virtual boards (Uno/Pico/ESP32/S3/C3/C6) need the Hardwire page open; the server tools expose Hardwire's `no_page` refusal and the workbench tab keeps the page open when opened by the Desktop GUI half.
