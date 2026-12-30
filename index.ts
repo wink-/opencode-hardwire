@@ -184,6 +184,20 @@ export default Plugin.define({
         },
       },
       {
+        name: "hardwire_view",
+        description:
+          "Return a fresh single-use local Hardwire web UI link for the running daemon, to open in an OpenCode browser tab (browser.tabs.open). It shows Hardwire's full page: chats, boards, 3D wiring, Virtual Screen parts and monitor. Authenticates that browser once; the plugin keeps its own session.",
+        options: { codemode: true },
+        input: { type: "object", properties: {}, additionalProperties: false },
+        execute: async () => {
+          try {
+            return { content: formatResult(await service.browserLink(), config.maxOutputChars) }
+          } catch (error) {
+            return { content: `hardwire error: ${errorText(error)}` }
+          }
+        },
+      },
+      {
         name: "hardwire_virtual",
         description:
           "Inspect or drive the active virtual board (sim:<id>): pins (pin map + live states), logic (logic analyzer), screenshot (virtual screen), reset, simulate (press button, set knob/input, power off) or debug (halt, resume, step, registers, read, write). In-page boards need the Hardwire page open; QEMU boards support serial/registers/memory only.",

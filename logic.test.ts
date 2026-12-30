@@ -138,6 +138,10 @@ describe("HardwireService against fake Hardwire", () => {
     expect(logs.filter((line) => line.includes("server started")).length).toBe(1)
     expect(logs.some((line) => line.includes("tok_initial") || line.includes("ck_fake_cookie"))).toBe(false)
     expect((await service.serve()).baseUrl).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/)
+    const view = await service.browserLink(1000)
+    expect(view.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/\?token=tok_rotated_\d+$/)
+    expect(view.note).toContain("Single-use")
+    expect(logs.some((line) => line.includes("tok_rotated") || line.includes("ck_fake_cookie"))).toBe(false)
   })
 
   test("open creates/reuses chats, resolves boards and reports board cards", async () => {

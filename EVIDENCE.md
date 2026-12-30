@@ -2,9 +2,9 @@
 
 ## Automated tests (2026-12-30)
 
-- `bun test`: 16 pass / 0 fail / 174 expect() calls across `logic.test.ts` (options, error formatting, fake Hardwire server auth/cookie/Origin, status, open/reuse, build/flash/monitor/virtual, real-board confirm gate, slow job wait polling, start failures, timeout, dispose) and `plugin.test.ts` (mock OpenCode plugin context, six tools, folder resolution, device flows, fail-closed option validation).
+- `bun test`: 16 pass / 0 fail / 179 expect() calls across `logic.test.ts` (options, error formatting, fake Hardwire server auth/cookie/Origin, status/browser link, open/reuse, build/flash/monitor/virtual, real-board confirm gate, slow job wait polling, start failures, timeout, dispose) and `plugin.test.ts` (mock OpenCode plugin context, seven tools, folder resolution, device flows, fail-closed option validation).
 - `bash scripts/isolated-load.sh --fail-closed`: PASS against disposable OpenCode 2.6.7 server:
-  - valid config: plugin `opencode.hardwire` active; log `[hardwire] active tools=6 listed=true managed=on`
+  - valid config: plugin `opencode.hardwire` active; log `[hardwire] active tools=7 listed=true managed=on`
   - invalid config `{port:"nope"}`: plugin status `failed`, server kept running, load rejected `port must be an integer from 1 to 65535`.
 
 ## Live Hardwire 1.1.19 run (headless, archive/opencode-hardwire-live/live.ts)

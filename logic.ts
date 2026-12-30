@@ -253,6 +253,7 @@ export class HardwireService {
   private baseUrl: string | undefined
   private cookie: string | undefined
   private latestLink: string | undefined
+  private consumedLink: string | undefined
   private starting: Promise<void> | undefined
   private disposed = false
   private active = new Map<string, ActiveRow>()
@@ -340,9 +341,16 @@ export class HardwireService {
         const text = chunk.toString()
         if (which === "stdout") state.stdout += text
         else state.stderr += text
+        const all = state.stdout + "\n" + state.stderr
+        // Hardwire prints a fresh single-use browser link each time a token is exchanged. Keep the newest one
+        // in memory so hardwire_view can hand it to an OpenCode browser tab; never log it.
+        for (const another of all.matchAll(/Another browser:\s+(http:\/\/127\.0\.0\.1:\d+\/\?token=[A-Za-z0-9_-]+)/g)) {
+          this.latestLink = another[1]
+          this.notifiedToken = true
+        }
         if (!state.settled) {
           if (!exchanging) {
-            const match = LINK_RE.exec(state.stdout + "\n" + state.stderr)
+            const match = LINK_RE.exec(all)
             if (match) {
               exchanging = true
               this.latestLink = match[1]
@@ -351,12 +359,6 @@ export class HardwireService {
                 (error) => state.reject(error instanceof Error ? error : new HardwireError("auth_failed", String(error))),
               )
             }
-          }
-        } else {
-          const another = LINK_RE.exec(text)
-          if (another && /Another browser:/.test(text)) {
-            this.latestLink = another[1]
-            this.notifiedToken = true
           }
         }
       }
@@ -386,6 +388,7 @@ export class HardwireService {
   }
 
   private async exchangeToken(link: string): Promise<void> {
+    this.consumedLink = link
     const res = await this.fetchImpl(link, { method: "GET", redirect: "manual" })
     // Hardwire answers the token link with 303 and Set-Cookie. Consume the body if any.
     if (res.status !== 303 && res.status !== 302 && res.status !== 200) {
@@ -452,6 +455,22 @@ export class HardwireService {
   async serve(): Promise<{ baseUrl: string; latestLink?: string }> {
     await this.ensure()
     return { baseUrl: this.baseUrl!, latestLink: this.latestLink }
+  }
+
+  /** A fresh single-use Hardwire UI link for another browser (Hardwire's own page in an OpenCode browser tab). */
+  async browserLink(waitMs = 2500): Promise<{ url: string; note: string }> {
+    await this.ensure()
+    const end = Date.now() + waitMs
+    while ((!this.latestLink || this.latestLink === this.consumedLink) && Date.now() < end) {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+    if (!this.latestLink || this.latestLink === this.consumedLink) {
+      throw new HardwireError("no_browser_link", "Hardwire did not print a new one-time browser link; restart Hardwire or the plugin")
+    }
+    return {
+      url: this.latestLink,
+      note: "Single-use local Hardwire UI link: open it in a browser tab (for example browser.tabs.open). It authenticates that browser once and does not affect the plugin's API session.",
+    }
   }
 
   private async runVerb(chatID: string, name: string, args: Record<string, unknown>): Promise<any> {

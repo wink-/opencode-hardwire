@@ -65,7 +65,7 @@ describe("opencode-hardwire plugin", () => {
     const { ctx, tools, disposed } = makeCtx()
     const cleanup = await plugin.setup(ctx)
     cleanups.push(cleanup)
-    expect([...tools.keys()].sort()).toEqual(["hardwire_build", "hardwire_flash", "hardwire_monitor", "hardwire_open", "hardwire_status", "hardwire_virtual"])
+    expect([...tools.keys()].sort()).toEqual(["hardwire_build", "hardwire_flash", "hardwire_monitor", "hardwire_open", "hardwire_status", "hardwire_view", "hardwire_virtual"])
 
     const status = await tools.get("hardwire_status").execute({}, { sessionID: "ses-1" })
     const statusData = parse(status.content)
@@ -100,6 +100,9 @@ describe("opencode-hardwire plugin", () => {
 
     const pins = parse((await tools.get("hardwire_virtual").execute({ action: "pins" }, { sessionID: "ses-1" })).content)
     expect(pins.map.LED).toBe("27")
+    const view = parse((await tools.get("hardwire_view").execute({}, { sessionID: "ses-1" })).content)
+    expect(view.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/\?token=tok_rotated_\d+$/)
+    expect(view.note).toContain("Single-use")
     const shot = parse((await tools.get("hardwire_virtual").execute({ action: "screenshot" }, { sessionID: "ses-1" })).content)
     expect(shot.width).toBe(240)
 

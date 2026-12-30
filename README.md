@@ -18,6 +18,19 @@ OpenCode remains the agent. Hardwire supplies the board layer: board cards, buil
 | `hardwire_flash` | Flash an artifact id or relative path to the board; real USB boards require `confirm: true` |
 | `hardwire_monitor` | Read serial output for a few seconds, optionally `send` a line or stop on `until` |
 | `hardwire_virtual` | Virtual board actions: `pins`, `logic`, `screenshot`, `reset`, `simulate`, `debug` |
+| `hardwire_view` | Fresh single-use local Hardwire UI link to open in an OpenCode browser tab (shows the full page: chats, Virtual Screen parts, monitor) |
+
+## Show Hardwire's workbench in an OpenCode browser tab
+
+Call `hardwire_view` and open the returned single-use link in an OpenCode browser tab
+(`browser.tabs.open`). In the Hardwire page click **Use the whole width** (the diagonal-arrows
+button beside the workbench tabs): Hardwire's own rail, chat and composer are hidden and the tab
+shows only the workbench (3D Wiring, Virtual Screen, Build Guide, Hardware Explorer, Monitor).
+OpenCode's composer stays at the bottom of the session. Keep the Hardwire tab open: in-page
+virtual boards (Uno, Pico, ESP32-S3/C3/C6) need the page open, and picking a board such as
+Arduino Uno loads its bench demo automatically. Hardwire remembers "wide" only for the current
+page view, so reloading the tab returns it to the three-column Hardwire layout; click **Use the
+whole width** again.
 
 ## Headless vs in-page boards
 

@@ -54,6 +54,7 @@ const server = Bun.serve({
       const got = url.searchParams.get("token") ?? ""
       if (got === token) {
         token = "tok_rotated_" + (++tokenUses)
+        console.log(`  Another browser: http://127.0.0.1:${port}/?token=${token}`)
         return new Response("", { status: 303, headers: { Location: "/", "Set-Cookie": `hardwire_${port}=${cookie}; HttpOnly; SameSite=Strict; Path=/` } })
       }
       if (!inside) return new Response("open the link", { status: 401, headers: { "Content-Type": "text/html" } })
