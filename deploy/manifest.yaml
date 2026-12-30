@@ -1,0 +1,17 @@
+version: 1
+project: opencode-hardwire
+# Target definitions only. NEVER put passwords, tokens, keys, or live data here.
+targets:
+  staging:
+    host: null
+    method: manual
+    healthcheck: "isolated OpenCode 2.6.7 server lists opencode.hardwire active with six tools registered and logged listed=true"
+    requires_approval: false
+  production:
+    host: null
+    method: manual
+    healthcheck: "opencode.hardwire active in GET /api/plugin for the location; hardwire_status connects to a local Hardwire daemon and reports its version/boards/tools; disabling removes the config entry without a restart"
+    requires_approval: true
+rollback:
+  method: remove_config_entry
+  notes: "Remove the plugin directory and its entry from opencode.json(c) (config changes are live; no service restart required). Hardwire is a separate local process the plugin starts and stops on unload; no database or provider state is written by the plugin."

@@ -1,0 +1,11 @@
+{
+  "name": "opencode-hardwire",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCode V2 server plugin wrapping Hardwire's local board tools: build, flash, monitor and virtual-board control",
+  "exports": { ".": "./index.ts" },
+  "scripts": {
+    "test": "bun test"
+  }
+}
