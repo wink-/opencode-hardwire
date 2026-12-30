@@ -28,7 +28,7 @@ def run_case(name, options, expect_active):
         for d in ["home", "config/opencode/local-plugins/hardwire", "data", "state", "cache", "run", "work", "tmp"]:
             os.makedirs(os.path.join(base, d), exist_ok=True)
         dest = os.path.join(base, "config", "opencode", "local-plugins", "hardwire")
-        for f in ["index.ts", "logic.ts", "package.json"]:
+        for f in ["index.ts", "logic.ts", "hardwire-skills.ts", "skill.ts", "package.json"]:
             p = os.path.join(src, f)
             if os.path.exists(p):
                 shutil.copy2(p, os.path.join(dest, f))
@@ -76,9 +76,9 @@ def run_case(name, options, expect_active):
             lines = [line for line in text.splitlines() if "[hardwire]" in line or PLUGIN_ID in line or "port must" in line]
             active = state == "active"
             if expect_active:
-                listed = any("[hardwire] active tools=7 listed=true" in line for line in lines)
+                listed = any("[hardwire] active tools=8 listed=true" in line for line in lines)
                 if active and listed:
-                    print(f"PASS[{name}]: isolated OpenCode {subprocess.run([openc, '--version'], capture_output=True, text=True).stdout.strip()} lists {PLUGIN_ID} active; 7 tools registered and listed")
+                    print(f"PASS[{name}]: isolated OpenCode {subprocess.run([openc, '--version'], capture_output=True, text=True).stdout.strip()} lists {PLUGIN_ID} active; 8 tools registered and listed")
                     for line in lines[:6]: print("  log: " + line.strip()[-200:])
                     return 0
                 print(f"FAIL[{name}]: active={active} listed={listed}\n" + "\n".join(lines[-20:]), file=sys.stderr)

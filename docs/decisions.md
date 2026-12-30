@@ -69,3 +69,12 @@ status: stable
 **Decision:** The server plugin registers an RPC method `opencode.hardwire/view` via `ctx.rpc.register`; the GUI half calls it with `Server.RpcAsync` (capability `server-rpc`). It returns the newest unused single-use link or a sanitized error note; no token is logged or persisted by the GUI.
 
 **Consequences:** Works for sessions attached to a remote server; the GUI only needs the `embeds` and `server-rpc` capabilities. No extra HTTP listener or file handoff is introduced.
+
+
+## D10 — Ship one OpenCode skill and expose Hardwire's skills through a tool
+
+**Context:** Hardwire ships hardware know-how skills (`bare-metal`, `sensor-driver`, `github-leapfrog`, `print3d-enclosure`, `reverse-engineering`, `team-scale`) loaded by its own agent over its MCP `find`/`run`, which OpenCode does not call. OpenCode sessions loading the plugin otherwise get only tool descriptions and board cards.
+
+**Decision:** The server plugin registers a concise bundled OpenCode `hardwire` skill with `ctx.skill.transform` (workflow, board types, confirmation rules, workbench tab, how to load Hardwire skills). A new `hardwire_skill` tool locates and parses Hardwire's own `skills/*.md` files (mirroring `skills.py` sections/`Needs:` and extra pages) and returns the list, an overview, or a section with its needed sections. Resolution uses the `skillsDir` option, then `cwd/hardwire/skills`, then a Python import probe for the configured command; failure is a clear `skills_unavailable` error.
+
+**Consequences:** OpenCode agents get the same hardware know-how as Hardwire's own agent without using Hardwire chat. Skill text can mention Hardwire's `find`/`run`; the bundled skill explains those are Hardwire-chat shortcuts and points at the skills `dir` for helper scripts. Hardwire skill format is parsed from 1.1.19 and fails closed on unexpected files.

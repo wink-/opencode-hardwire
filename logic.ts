@@ -11,6 +11,8 @@ export type HardwireOptions = {
   dataDir?: string
   /** Fixed loopback port for Hardwire; omitted lets Hardwire choose a free port. */
   port?: number
+  /** Directory holding Hardwire's built-in skill files (hardwire/skills); omitted finds it from cwd or the Hardwire command. */
+  skillsDir?: string
   /** Hardwire agent id used when creating chats (no prompt is ever sent). Default `openai`. */
   agent?: string
   /** Extra environment variables for the Hardwire child process (for example PATH with qemu/arduino-cli). */
@@ -28,6 +30,7 @@ export type HardwireConfig = {
   cwd?: string
   dataDir?: string
   port?: number
+  skillsDir?: string
   agent: string
   env: Record<string, string>
   startTimeoutMs: number
@@ -90,6 +93,7 @@ const OPTION_KEYS = new Set([
   "cwd",
   "dataDir",
   "port",
+  "skillsDir",
   "agent",
   "env",
   "startTimeoutMs",
@@ -139,6 +143,7 @@ export function normalizeOptions(raw: unknown): HardwireConfig {
     opts.port === undefined
       ? undefined
       : positiveInt(opts.port, "port", 0, 1, 65535)
+  const skillsDir = opts.skillsDir === undefined ? undefined : path.resolve(nonEmpty(opts.skillsDir, "skillsDir"))
   const agent = opts.agent === undefined ? "openai" : nonEmpty(opts.agent, "agent")
   if (/\s/.test(agent)) throw new Error("agent must not contain whitespace")
   let env: Record<string, string> = {}
@@ -157,7 +162,7 @@ export function normalizeOptions(raw: unknown): HardwireConfig {
   const defaultMonitorSeconds = positiveInt(opts.defaultMonitorSeconds, "defaultMonitorSeconds", 3, 1, maxMonitorSeconds)
   const maxOutputChars = positiveInt(opts.maxOutputChars, "maxOutputChars", 40_000, 500, 200_000)
 
-  return { command, cwd: cwd === undefined ? undefined : path.resolve(cwd), dataDir, port, agent, env, startTimeoutMs, httpTimeoutMs, jobTimeoutMs, defaultMonitorSeconds, maxMonitorSeconds, maxOutputChars }
+  return { command, cwd: cwd === undefined ? undefined : path.resolve(cwd), dataDir, port, skillsDir, agent, env, startTimeoutMs, httpTimeoutMs, jobTimeoutMs, defaultMonitorSeconds, maxMonitorSeconds, maxOutputChars }
 }
 
 export function sanitizeError(text: unknown): string {

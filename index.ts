@@ -1,6 +1,14 @@
 import { Plugin } from "@opencode/plugin"
 import path from "node:path"
-import { createService, errorText, formatResult, HardwireError, normalizeOptions } from "./logic.ts"
+import { createService, errorText, formatResult, HardwireError, normalizeOptions, truncateText } from "./logic.ts"
+import { HardwareSkills } from "./hardwire-skills.ts"
+import {
+  HARDWIRE_SKILL_CONTENT,
+  HARDWIRE_SKILL_DESCRIPTION,
+  HARDWIRE_SKILL_ID,
+  HARDWIRE_SKILL_NAME,
+  HARDWIRE_SKILL_PATH,
+} from "./skill.ts"
 
 type ToolContext = { sessionID?: string; agent?: string; messageID?: string }
 type RpcRegistration = { dispose?: () => Promise<void> | void }
@@ -11,6 +19,9 @@ type Ctx = {
   tool?: {
     transform(callback: (editor: { add(tool: any): void }) => void): Promise<{ dispose?: () => Promise<void> | void }>
     list?(): Promise<readonly any[]>
+  }
+  skill?: {
+    transform(callback: (editor: { add(skill: any): void }) => void): Promise<{ dispose?: () => Promise<void> | void }>
   }
   rpc?: {
     register(
@@ -41,6 +52,12 @@ export default Plugin.define({
     const ctx = rawCtx as unknown as Ctx
     const config = normalizeOptions(ctx.options ?? {})
     const service = createService(config, { log: (message) => console.error(message) })
+    const hardwareSkills = new HardwareSkills({
+      skillsDir: config.skillsDir,
+      cwd: config.cwd,
+      command: config.command,
+      env: config.env,
+    })
     const keyOf = (toolContext?: ToolContext) => toolContext?.sessionID ?? "default"
 
     const sessionFolder = async (toolContext?: ToolContext): Promise<string> => {
@@ -73,6 +90,41 @@ export default Plugin.define({
         execute: async (_input: any, toolContext?: ToolContext) => {
           try {
             return { content: formatResult(await service.status(keyOf(toolContext)), config.maxOutputChars) }
+          } catch (error) {
+            return { content: `hardwire error: ${errorText(error)}` }
+          }
+        },
+      },
+      {
+        name: "hardwire_skill",
+        description:
+          "List or read Hardwire's built-in hardware know-how skills from the installed Hardwire package (bare-metal, sensor-driver, github-leapfrog, print3d-enclosure, reverse-engineering, team-scale). No name lists skills and their sections; name gives the overview; name + section returns that section plus any sections it needs. Use before writing drivers, decoding crashes, designing enclosures or starting from open-source hardware projects.",
+        options: { codemode: true },
+        input: {
+          type: "object",
+          properties: {
+            name: { type: "string", description: "Skill name from the list, e.g. bare-metal, sensor-driver, github-leapfrog, print3d-enclosure, reverse-engineering, team-scale" },
+            section: { type: "string", description: "Optional section id within the skill, e.g. swd or protocol; requires name" },
+          },
+          additionalProperties: false,
+        },
+        execute: async (input: any) => {
+          try {
+            const data = cleanInput(input)
+            if (data.name !== undefined && (typeof data.name !== "string" || !data.name.trim())) {
+              throw new HardwireError("invalid_arguments", "name must be a non-empty skill name")
+            }
+            if (data.section !== undefined && (typeof data.section !== "string" || !data.section.trim())) {
+              throw new HardwireError("invalid_arguments", "section must be a non-empty section id")
+            }
+            if (data.section !== undefined && data.name === undefined) {
+              throw new HardwireError("invalid_arguments", "section requires name")
+            }
+            if (data.name === undefined) {
+              return { content: formatResult(hardwareSkills.list(), config.maxOutputChars) }
+            }
+            const text = hardwareSkills.read(String(data.name), data.section === undefined ? undefined : String(data.section))
+            return { content: truncateText(text, config.maxOutputChars) }
           } catch (error) {
             return { content: `hardwire error: ${errorText(error)}` }
           }
@@ -266,6 +318,20 @@ export default Plugin.define({
         for (const tool of tools) editor.add(tool)
       })
       registered = tools.length
+      cleanups.push(async () => {
+        await registration.dispose?.()
+      })
+    }
+    if (ctx.skill?.transform) {
+      const registration = await ctx.skill.transform((editor) => {
+        editor.add({
+          id: HARDWIRE_SKILL_ID,
+          name: HARDWIRE_SKILL_NAME,
+          description: HARDWIRE_SKILL_DESCRIPTION,
+          path: HARDWIRE_SKILL_PATH,
+          content: HARDWIRE_SKILL_CONTENT,
+        })
+      })
       cleanups.push(async () => {
         await registration.dispose?.()
       })

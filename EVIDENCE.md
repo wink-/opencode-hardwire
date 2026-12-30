@@ -2,12 +2,12 @@
 
 ## Automated tests (2026-12-30)
 
-- `bun test`: 16 pass / 0 fail / 186 expect() calls across `logic.test.ts` (options, error formatting, fake Hardwire server auth/cookie/Origin, status/browser link, open/reuse, build/flash/monitor/virtual, real-board confirm gate, slow job wait polling, start failures, timeout, dispose) and `plugin.test.ts` (mock OpenCode plugin context, seven tools, folder resolution, device flows, fail-closed option validation, `opencode.hardwire/view` RPC registration and cleanup).
+- `bun test`: 18 pass / 0 fail / 223 expect() calls across `logic.test.ts` (options incl. `skillsDir`, error formatting, fake Hardwire server auth/cookie/Origin, status/browser link, open/reuse, build/flash/monitor/virtual, real-board confirm gate, slow job wait polling, start failures, timeout, dispose) and `plugin.test.ts` (mock OpenCode plugin context, eight tools, bundled `hardwire` skill registration/cleanup, `hardwire_skill` listing/reading/sections/needs/error paths, folder resolution, device flows, fail-closed option validation, `opencode.hardwire/view` RPC registration and cleanup).
 - `node tests/test-package.mjs`: PASS — `gui/plugin.toml` satisfies OpenCode 2.6.7 `plugin.schema.json` (digest checked), capabilities exactly `embeds` + `server-rpc`, `ui` session store declared, `exports["./gui-experimental"]` resolves to `gui/plugin.toml`.
 - `node tests/test-gui.mjs`: PASS — GUI half in a strict mock host checking every spec/service/context member against the OpenCode 2.6.7 declaration allowlist: command registration, `Contracts.Use("browser")` + `experimental.open`, `#workbench` link, auto-open once per session (RPC still starts Hardwire on later starts), `/hardwire` command opens a fresh tab and closes its prior own handle, RPC/browser/attached/canOpen error paths.
 - `node tests/test-patch.mjs`: PASS — `scripts/patch-hardwire.py` applies both Hardwire patches to a minimal fake checkout, reports `--check` status correctly, is idempotent, and refuses source that does not match.
 - `bash scripts/isolated-load.sh --fail-closed`: PASS against disposable OpenCode 2.6.7 server:
-  - valid config: plugin `opencode.hardwire` active; log `[hardwire] active tools=7 listed=true managed=on`
+  - valid config: plugin `opencode.hardwire` active; log `[hardwire] active tools=8 listed=true managed=on`
   - invalid config `{port:"nope"}`: plugin status `failed`, server kept running, load rejected `port must be an integer from 1 to 65535`.
 
 ## Live workbench page check (2026-12-30, OpenCode browser tab)
@@ -16,6 +16,15 @@
 - Daemon start logged `server started port=8765`; `opencode.hardwire/view` RPC returned a single-use link on port 8765 and stored a persistent `browser_cookie` row in Hardwire's own SQLite store.
 - Opened `http://127.0.0.1:8765/?token=…#workbench` in an OpenCode browser tab: redirect preserved `#workbench`; computed styles showed `.rail` and `.chat` `display:none`, `.work` `display:flex` at the full pane width (1056×902); `document.adoptedStyleSheets.length === 1`; screenshot showed the Arduino Uno bench (OLED, NeoPixel ring, LED, buttons, knobs, temperature, serial monitor) with Hardwire's chat/composer hidden. Screenshot in the lab archive: `hardwire-live-demo/hardwire-components-20261230.png`.
 - Live `hardwire_view` tool and RPC still return clean JSON; tokens are redacted from logs/evidence.
+
+## Bundled skill + Hardwire skills (live, 2026-12-30)
+
+- After the server plugin reload, the OpenCode session's available skills list includes `hardwire` — **Hardwire**: use for microcontroller boards with the hardwire tools (registered through `ctx.skill.transform`; id `hardwire`, path `skill://hardwire/SKILL.md`, content in `skill.ts`).
+- `hardwire_skill` live calls (resolving skills from plugin `cwd` `~/.local/share/hardwire/hardwire/skills`):
+  - list: 6 skills — `bare-metal` (17 sections), `github-leapfrog` (3), `print3d-enclosure` (4), `reverse-engineering` (5), `sensor-driver` (3), `team-scale` (0); returns the skills `dir` and section ids/titles/sizes.
+  - `{name:"sensor-driver"}`: overview (`# Check a sensor driver`, `When: …`, always text, section list), 843 chars.
+  - `{name:"bare-metal", section:"swd"}`: section + its needed sections, 3,304 chars.
+- Unit tests cover the parser's `## id: title` sections, `Needs:` ordering, extra `<name>/*.md` pages, `{dir}` substitution, unknown skill/section errors, section-requires-name, bad types, and `skills_unavailable` when no skills folder can be found.
 
 ## Not verified / limitations
 

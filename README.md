@@ -8,7 +8,7 @@ OpenCode remains the agent. Hardwire supplies the board layer: board cards, buil
 
 - Starts a local Hardwire daemon on demand (`hardwire --no-open`), reads the one-time loopback link, exchanges it for a cookie, and sends the required `Origin` header on writes. Generates no credentials and writes nothing outside Hardwire's own data directory.
 - Maps each OpenCode session to a Hardwire chat for a chosen board and project folder, reusing an existing matching chat.
-- Exposes seven tools:
+- Exposes eight tools plus a bundled OpenCode `hardwire` skill (and reads Hardwire's own built-in hardware skills):
 
 | Tool | Purpose |
 | --- | --- |
@@ -18,7 +18,10 @@ OpenCode remains the agent. Hardwire supplies the board layer: board cards, buil
 | `hardwire_flash` | Flash an artifact id or relative path to the board; real USB boards require `confirm: true` |
 | `hardwire_monitor` | Read serial output for a few seconds, optionally `send` a line or stop on `until` |
 | `hardwire_virtual` | Virtual board actions: `pins`, `logic`, `screenshot`, `reset`, `simulate`, `debug` |
+| `hardwire_skill` | List Hardwire's built-in hardware know-how skills (`bare-metal`, `sensor-driver`, `github-leapfrog`, `print3d-enclosure`, `reverse-engineering`, `team-scale`), or read one skill/section (with the sections it needs) |
 | `hardwire_view` | Fresh single-use local Hardwire UI link (the Desktop GUI plugin opens it with `#workbench` appended) |
+
+- Registers the bundled OpenCode `hardwire` skill at server startup (`ctx.skill.transform`), so sessions loading the plugin see it without a separate skills install. Hardwire's own skill files are read from the Hardwire checkout (`cwd`), the `skillsDir` option, or the Python package named by `command`.
 - Registers a server-plugin RPC `opencode.hardwire/view` returning a fresh single-use Hardwire UI link for the Desktop GUI half.
 - Ships a Desktop GUI plugin (`gui/`) that opens Hardwire's workbench in a side-panel browser tab of the routed session, once per session, and offers `/hardwire` to open a fresh workbench tab. It is the official browser-contract route (`Contracts.Use("browser")`), so it works for sessions on remote servers too.
 
@@ -79,6 +82,7 @@ Copy `index.ts`, `logic.ts`, and `package.json` into a local plugin folder (for 
         "cwd": "/optional/hardwire/checkout",
         "dataDir": "/optional/hardwire-data", // omitted: Hardwire's default ~/.hardwire
         "port": 8765,                       // fixed port recommended for the restored workbench tab; omitted: Hardwire picks a free port
+        "skillsDir": "/optional/hardwire/skills", // omitted: found from cwd (cwd/hardwire/skills) or the Hardwire command
         "agent": "openai",                  // Hardwire agent id used when creating chats; no prompt is sent
         "env": { "PATH": "/extra/bin:/usr/bin:/bin" },
         "startTimeoutMs": 20000,
@@ -95,6 +99,7 @@ Copy `index.ts`, `logic.ts`, and `package.json` into a local plugin folder (for 
 
 Notes:
 - `port` if set must be 1..65535; set a fixed port (Hardwire's usual port is 8765) so a restored browser tab's `http://127.0.0.1:<port>/#workbench` remains its origin across daemon restarts.
+- `skillsDir` is the folder with Hardwire's skill `.md` files (`hardwire/skills` in a checkout). Omit it when `cwd` points at the Hardwire checkout; it is only needed for an installed Hardwire whose layout the plugin cannot discover.
 - `env` is merged over the plugin process environment for the Hardwire child (use it to put QEMU/arduino-cli/etc. on `PATH`).
 - Unknown options and bad types fail closed at plugin load (visible in `/api/plugin` state and server log).
 - No token or cookie is logged, returned by a tool, or written to plugin state.
@@ -110,7 +115,7 @@ Notes:
 ## Development
 
 ```bash
-bash scripts/test.sh         # bun tests (16), Desktop GUI contract/package tests, patch test
+bash scripts/test.sh         # bun tests (18), Desktop GUI contract/package tests, patch test
 bash eval/evaluate.sh        # tests + OKF validation
 bash scripts/isolated-load.sh --fail-closed  # disposable OpenCode 2.6.7 load
 ```
@@ -135,6 +140,8 @@ The GUI tests run in Node against a strict mock host that checks every spec/serv
 - `logic.ts` — options, Hardwire HTTP/token/auth client, service operations
 - `logic.test.ts`, `plugin.test.ts`, `test-fixtures/fake-hardwire.ts` — server tests and fake server
 - `gui/plugin.toml`, `gui/init.js` — Desktop GUI plugin (browser contract, workbench link hash, `/hardwire` command)
+- `skill.ts` — bundled OpenCode `hardwire` skill content (registered by the server plugin)
+- `hardwire-skills.ts` — locates and reads Hardwire's built-in hardware skills for `hardwire_skill`
 - `scripts/` — `test.sh`, `lab.sh`, `isolated-load.sh`, `patch-hardwire.py`, `install-windows.ps1`
 - `tests/` — GUI/package/patch tests, contract allowlist and schema
 - `eval/` — `evaluate.sh`, `criteria.md`, `results/`

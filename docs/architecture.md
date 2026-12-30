@@ -14,12 +14,14 @@ status: stable
 
 | Component | Responsibility | Location |
 | --- | --- | --- |
-| Server plugin entry | Validate options at setup, register seven tools + RPC, log active line, dispose tools/daemon | `index.ts` |
+| Server plugin entry | Validate options at setup, register eight tools + RPC + bundled `hardwire` skill, log active line, dispose tools/daemon | `index.ts` |
 | Options | Strict validation of command/cwd/dataDir/port/agent/env/timeouts/output cap; fail closed | `logic.ts` |
 | Hardwire client | Spawn `hardwire --no-open`, parse one-time link, exchange for cookie, keep fresh single-use browser link, send `Origin` on writes, HTTP JSON with timeouts | `logic.ts` |
 | Service | Active chat per OpenCode session, board lookup/readiness, `status`, `open`, `build`, `flash`, `monitor`, `virtual`, `browserLink`, job `wait` polling | `logic.ts` |
 | Tools | `hardwire_status`, `hardwire_open`, `hardwire_build`, `hardwire_flash`, `hardwire_monitor`, `hardwire_view`, `hardwire_virtual` | `index.ts` |
 | RPC | `opencode.hardwire/view` returns `{url, note}` (or `{note, error}`) for the Desktop GUI half | `index.ts` |
+| Bundled skill | OpenCode skill `hardwire` content registered with `ctx.skill.transform` | `skill.ts` |
+| Hardwire skills reader | Locates Hardwire's `hardwire/skills/*.md` (from `skillsDir`, `cwd`, or Python import probe) and parses skills/sections/needs for `hardwire_skill` | `hardwire-skills.ts` |
 | GUI plugin | `Contracts.Use("browser")` + `experimental.open` to open the `#workbench` link in the session side-panel browser tab; session store records opened state; `/hardwire` command | `gui/plugin.toml`, `gui/init.js` |
 | Hardwire patch | `#workbench` adopted stylesheet hides rail/chat/composer/phone switcher; persistent browser cookie in Hardwire's store | `scripts/patch-hardwire.py` |
 | Tests | Bun server tests + fake Hardwire server; Node GUI/package/patch tests with OpenCode 2.6.7 contract allowlist | `logic.test.ts`, `plugin.test.ts`, `tests/*.mjs`, `test-fixtures/fake-hardwire.ts` |
@@ -32,7 +34,8 @@ status: stable
 4. `hardwire_open` reads `/api/state`, resolves a virtual board by id/name (requires `sim.available`), or a USB device id, reuses/creates a Hardwire chat via `/api/sessions` with `agent` (default `openai`; no prompt), stores the active chat per OpenCode session, and returns the board card from `/api/boards/{id}`.
 5. `hardwire_build`/`flash`/`monitor`/`virtual` call `POST /api/run` with `{session, name, arguments}`. If the job is still running after Hardwire's 50 s call budget, the service calls `wait` for the job id until done/failed/cancelled or `jobTimeoutMs`. Flashing a non-`sim:` device requires `confirm: true`.
 6. Dispose stops the child process (SIGTERM), clears active chats and rejects later calls as `disposed`.
-7. `hardwire_view` (and the RPC `opencode.hardwire/view`) returns the newest unused single-use browser link (and never logs it). The Desktop GUI plugin appends `#workbench`, asks the `browser` contract to open it in a tab of the routed session on any server, and records `{opened: true, handle}` in its `ui` session store. Later Desktop starts call the RPC (starting Hardwire for the restored tab) but do not open another tab; `/hardwire` opens a fresh tab and closes its own previous handle when it still owns it.
+7. `hardwire_skill` lists Hardwire's built-in skills (from `skillsDir`, `cwd/hardwire/skills`, or a Python probe of the configured command) and reads a skill overview or one section plus its `Needs:` sections. `skill.ts` registers the bundled OpenCode `hardwire` skill at setup so sessions loading the plugin get the workflow guidance.
+8. `hardwire_view` (and the RPC `opencode.hardwire/view`) returns the newest unused single-use browser link (and never logs it). The Desktop GUI plugin appends `#workbench`, asks the `browser` contract to open it in a tab of the routed session on any server, and records `{opened: true, handle}` in its `ui` session store. Later Desktop starts call the RPC (starting Hardwire for the restored tab) but do not open another tab; `/hardwire` opens a fresh tab and closes its own previous handle when it still owns it.
 
 # Boundaries and limits
 

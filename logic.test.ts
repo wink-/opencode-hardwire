@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test"
+import path from "node:path"
 import {
   boardSummary,
   createService,
@@ -47,9 +48,11 @@ describe("normalizeOptions", () => {
     expect(config.defaultMonitorSeconds).toBe(3)
     expect(config.maxMonitorSeconds).toBe(20)
     expect(config.maxOutputChars).toBe(40_000)
+    expect(config.skillsDir).toBeUndefined()
     expect(config.env).toEqual({})
     expect(normalizeOptions({ command: "hardwire --no-open" }).command).toEqual(["hardwire --no-open"])
     expect(normalizeOptions({ command: ["python3", "-m", "hardwire"], cwd: "." }).cwd).toBe(process.cwd())
+    expect(normalizeOptions({ skillsDir: "skills" }).skillsDir).toBe(path.resolve("skills"))
   })
 
   test("rejects bad and unknown options", () => {
@@ -64,6 +67,8 @@ describe("normalizeOptions", () => {
       [{ port: 0 }, /port must be/],
       [{ port: 70000 }, /port must be/],
       [{ port: 1.5 }, /port must be/],
+      [{ skillsDir: "" }, /skillsDir must be/],
+      [{ skillsDir: 3 }, /skillsDir must be/],
       [{ agent: "a b" }, /agent must not contain whitespace/],
       [{ agent: "" }, /agent must be/],
       [{ env: [] }, /env must be an object/],
