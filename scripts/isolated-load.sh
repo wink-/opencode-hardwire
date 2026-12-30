@@ -32,6 +32,9 @@ def run_case(name, options, expect_active):
             p = os.path.join(src, f)
             if os.path.exists(p):
                 shutil.copy2(p, os.path.join(dest, f))
+        gui_src = os.path.join(src, "gui")
+        if os.path.isdir(gui_src):
+            shutil.copytree(gui_src, os.path.join(dest, "gui"))
         with open(os.path.join(base, "config", "opencode", "opencode.json"), "w") as f:
             json.dump({"$schema": "https://opencode.ai/config.json", "plugins": [{"package": "./local-plugins/hardwire", "options": options}]}, f)
         s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()

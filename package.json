@@ -1,11 +1,15 @@
 {
   "name": "opencode-hardwire",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "OpenCode V2 server plugin wrapping Hardwire's local board tools: build, flash, monitor and virtual-board control",
-  "exports": { ".": "./index.ts" },
+  "description": "OpenCode V2 plugin wrapping Hardwire's local board tools plus a Desktop workbench panel: build, flash, monitor, virtual-board control and the Hardwire workbench in the side panel",
+  "exports": {
+    ".": "./index.ts",
+    "./gui-experimental": "./gui/plugin.toml"
+  },
   "scripts": {
-    "test": "bun test"
+    "test": "bun test",
+    "test:gui": "node tests/test-package.mjs && node tests/test-gui.mjs"
   }
 }

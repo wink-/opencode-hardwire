@@ -53,3 +53,19 @@ status: stable
 ## D7 — Tests use a fake Hardwire server plus live evidence
 
 **Decision:** Bun tests spawn a fake Hardwire process enforcing Host/Cookie/Origin/token semantics and exercising all tool paths. A separate live run against Hardwire 1.1.19 (AVR Uno build, QEMU ESP32-C5 flash/monitor, debug registers) is recorded in `EVIDENCE.md`; the fake server is never presented as live Hardwire.
+
+## D8 — Desktop workbench tab via the browser contract and `#workbench`, not `ui.embed`
+
+**Context:** OpenCode Desktop GUI plugins can embed an isolated web surface (`ui.embed`), but third-party `Embeds` contexts are private and do not use the remote-server loopback tunnel; third-party direct `BrowserService` calls are also gated for remote servers. The `Contracts.Use("browser")` contract is the official route for a plugin to open a page in the routed session's side-panel browser, and its tab uses the browser's remote-server tunnel. Hardwire's CSP also refuses script-inserted `<style>` tags, so CSS cannot simply be injected into the page from outside.
+
+**Decision:** The GUI half opens `http://127.0.0.1:<port>/?token=...#workbench` through `Contracts.Use("browser").experimental.open`. The patched Hardwire page reads `#workbench` and adopts a constructed stylesheet (allowed by CSP) that hides Hardwire's rail, chat, composer and narrow-screen switcher, so the workbench fills the tab while OpenCode keeps its composer below the chat. A session store flag avoids reopening a tab on every Desktop start; `/hardwire` opens a fresh one.
+
+**Consequences:** The live GUI half depends on a small Hardwire patch (`scripts/patch-hardwire.py`), documented and idempotent. The workbench-only layout persists across page reloads because `#workbench` stays in the URL; the fixed port plus persisted Hardwire cookie let the restored tab keep working after daemon restarts. Without the patch, `#workbench` is ignored and Hardwire's own wide button remains the manual fallback.
+
+## D9 — RPC instead of reading server files for the link
+
+**Context:** The Desktop GUI half runs on the Desktop machine, not on the OpenCode server, so it cannot read the server plugin's memory or filesystem directly.
+
+**Decision:** The server plugin registers an RPC method `opencode.hardwire/view` via `ctx.rpc.register`; the GUI half calls it with `Server.RpcAsync` (capability `server-rpc`). It returns the newest unused single-use link or a sanitized error note; no token is logged or persisted by the GUI.
+
+**Consequences:** Works for sessions attached to a remote server; the GUI only needs the `embeds` and `server-rpc` capabilities. No extra HTTP listener or file handoff is introduced.

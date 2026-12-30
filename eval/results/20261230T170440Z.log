@@ -1,0 +1,23 @@
+project: opencode-hardwire
+command: bash eval/evaluate.sh
+time_utc: 2026-12-30T17:04:40Z
+exit_code: 0
+---- output ----
+bun test v1.4.5 (a7733435c)
+
+plugin.test.ts:
+[hardwire] active tools=7 listed=true managed=on
+[hardwire] server started port=35767
+[hardwire] active tools=7 listed=true managed=on
+[hardwire] server exited code=0
+[hardwire] server started port=37643
+
+ 16 pass
+ 0 fail
+ 186 expect() calls
+Ran 16 tests across 2 files. [1160.00ms]
+package tests passed (gui/plugin.toml opencode-hardwire@0.2.0, contract 1.22, satisfies tests/contracts/plugin.schema.v2.6.7.json)
+GUI tests passed (opencode-hardwire: browser contract, workbench link hash, auto-open, command, error paths)
+patch tests passed (patch-hardwire.py applies, checks, is idempotent, and refuses unexpected source)
+okf_check: 4 markdown file(s), 2 concept(s), 0 error(s), 0 warning(s)
+PASS: objective evaluation

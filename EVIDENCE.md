@@ -2,10 +2,25 @@
 
 ## Automated tests (2026-12-30)
 
-- `bun test`: 16 pass / 0 fail / 179 expect() calls across `logic.test.ts` (options, error formatting, fake Hardwire server auth/cookie/Origin, status/browser link, open/reuse, build/flash/monitor/virtual, real-board confirm gate, slow job wait polling, start failures, timeout, dispose) and `plugin.test.ts` (mock OpenCode plugin context, seven tools, folder resolution, device flows, fail-closed option validation).
+- `bun test`: 16 pass / 0 fail / 186 expect() calls across `logic.test.ts` (options, error formatting, fake Hardwire server auth/cookie/Origin, status/browser link, open/reuse, build/flash/monitor/virtual, real-board confirm gate, slow job wait polling, start failures, timeout, dispose) and `plugin.test.ts` (mock OpenCode plugin context, seven tools, folder resolution, device flows, fail-closed option validation, `opencode.hardwire/view` RPC registration and cleanup).
+- `node tests/test-package.mjs`: PASS — `gui/plugin.toml` satisfies OpenCode 2.6.7 `plugin.schema.json` (digest checked), capabilities exactly `embeds` + `server-rpc`, `ui` session store declared, `exports["./gui-experimental"]` resolves to `gui/plugin.toml`.
+- `node tests/test-gui.mjs`: PASS — GUI half in a strict mock host checking every spec/service/context member against the OpenCode 2.6.7 declaration allowlist: command registration, `Contracts.Use("browser")` + `experimental.open`, `#workbench` link, auto-open once per session (RPC still starts Hardwire on later starts), `/hardwire` command opens a fresh tab and closes its prior own handle, RPC/browser/attached/canOpen error paths.
+- `node tests/test-patch.mjs`: PASS — `scripts/patch-hardwire.py` applies both Hardwire patches to a minimal fake checkout, reports `--check` status correctly, is idempotent, and refuses source that does not match.
 - `bash scripts/isolated-load.sh --fail-closed`: PASS against disposable OpenCode 2.6.7 server:
   - valid config: plugin `opencode.hardwire` active; log `[hardwire] active tools=7 listed=true managed=on`
   - invalid config `{port:"nope"}`: plugin status `failed`, server kept running, load rejected `port must be an integer from 1 to 65535`.
+
+## Live workbench page check (2026-12-30, OpenCode browser tab)
+
+- Applied `scripts/patch-hardwire.py` to the installed Hardwire 1.1.19 checkout (`~/.local/share/hardwire`; backups kept in the lab archive) and set the server plugin option `port: 8765`.
+- Daemon start logged `server started port=8765`; `opencode.hardwire/view` RPC returned a single-use link on port 8765 and stored a persistent `browser_cookie` row in Hardwire's own SQLite store.
+- Opened `http://127.0.0.1:8765/?token=…#workbench` in an OpenCode browser tab: redirect preserved `#workbench`; computed styles showed `.rail` and `.chat` `display:none`, `.work` `display:flex` at the full pane width (1056×902); `document.adoptedStyleSheets.length === 1`; screenshot showed the Arduino Uno bench (OLED, NeoPixel ring, LED, buttons, knobs, temperature, serial monitor) with Hardwire's chat/composer hidden. Screenshot in the lab archive: `hardwire-live-demo/hardwire-components-20261230.png`.
+- Live `hardwire_view` tool and RPC still return clean JSON; tokens are redacted from logs/evidence.
+
+## Not verified / limitations
+
+- The Desktop GUI plugin was not yet installed/loaded in Rob's OpenCode Desktop window on this host (no Desktop binary here): its live pass is pending. It was verified by declaration allowlist, mock-host tests, and the live `#workbench` page check above.
+- In-page virtual boards (Uno/Pico/ESP32/S3/C3/C6) require the Hardwire workbench page to stay open; the page-level Uno bench rendered in the workbench tab, but a plugin-driven in-page board run in that tab was not re-run after the GUI half landed.
 
 ## Live Hardwire 1.1.19 run (headless, archive/opencode-hardwire-live/live.ts)
 
@@ -21,8 +36,8 @@ A Hardwire 1.1.19 checkout, launched via plugin config `command:["python3","-m",
 - `live-log.txt`: only `[hardwire] server started port=8765`; token/cookie grep = 0 occurrences in logs and results.
 - Dispose stopped Hardwire + QEMU; no leftover `qemu-system-riscv32` processes.
 
-## Not verified / limitations
+## Not verified / limitations (server tools)
 
-- In-page virtual boards (Uno/Pico/ESP32/S3/C3/C6) were not exercised through the plugin because they require an open Hardwire page; their `no_page` refusal path is tested via the fake server and documented.
+- In-page virtual boards (Uno/Pico/ESP32/S3/C3/C6) need the Hardwire page open; the server tools expose Hardwire's `no_page` refusal and the workbench tab keeps the page open when opened by the Desktop GUI half.
 - Real USB flashing/monitor and Renode boards were not exercised (no hardware/Renode installed); confirmation gate is unit tested.
 - Long-running jobs beyond the 50 s Hardwire call budget use `wait` polling; the fake server covers running→done transitions, not a multi-minute real build.

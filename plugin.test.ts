@@ -26,7 +26,19 @@ afterEach(async () => {
 function makeCtx(options: Record<string, unknown> = {}) {
   const tools = new Map<string, any>()
   let disposed = 0
+  const rpcDefs: Array<{ definition: any; handlers: Record<string, (input: any) => any> }> = []
+  let rpcDisposed = 0
   const ctx = {
+    rpc: {
+      register(definition: any, handlers: Record<string, (input: any) => any>) {
+        rpcDefs.push({ definition, handlers })
+        return {
+          dispose: async () => {
+            rpcDisposed++
+          },
+        }
+      },
+    },
     options: { command: [process.execPath, FAKE], ...options },
     location: { directory: PROJECT },
     session: {
@@ -48,7 +60,7 @@ function makeCtx(options: Record<string, unknown> = {}) {
       list: async () => [...tools.values()],
     },
   }
-  return { ctx, tools, disposed: () => disposed }
+  return { ctx, tools, disposed: () => disposed, rpcDefs, rpcDisposed: () => rpcDisposed }
 }
 
 function parse(content: string): any {
@@ -62,7 +74,7 @@ function parse(content: string): any {
 describe("opencode-hardwire plugin", () => {
   test("registers six tools and exposes the workflow through tool execute", async () => {
     expect(plugin.id).toBe("opencode.hardwire")
-    const { ctx, tools, disposed } = makeCtx()
+    const { ctx, tools, disposed, rpcDefs, rpcDisposed } = makeCtx()
     const cleanup = await plugin.setup(ctx)
     cleanups.push(cleanup)
     expect([...tools.keys()].sort()).toEqual(["hardwire_build", "hardwire_flash", "hardwire_monitor", "hardwire_open", "hardwire_status", "hardwire_view", "hardwire_virtual"])
@@ -103,6 +115,13 @@ describe("opencode-hardwire plugin", () => {
     const view = parse((await tools.get("hardwire_view").execute({}, { sessionID: "ses-1" })).content)
     expect(view.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/\?token=tok_rotated_\d+$/)
     expect(view.note).toContain("Single-use")
+    expect(rpcDefs.length).toBe(1)
+    expect(rpcDefs[0].definition.id).toBe("opencode.hardwire")
+    expect(Object.keys(rpcDefs[0].definition.methods)).toEqual(["view"])
+    const rpcView = await rpcDefs[0].handlers.view({})
+    expect(rpcView.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/\?token=tok_rotated_\d+$/)
+    expect(rpcView.note).toContain("Single-use")
+    await expect(rpcDefs[0].handlers.view({ unexpected: true })).rejects.toThrow(/takes no arguments/)
     const shot = parse((await tools.get("hardwire_virtual").execute({ action: "screenshot" }, { sessionID: "ses-1" })).content)
     expect(shot.width).toBe(240)
 
@@ -114,6 +133,7 @@ describe("opencode-hardwire plugin", () => {
     await cleanup()
     cleanups.pop()
     expect(disposed()).toBeGreaterThan(0)
+    expect(rpcDisposed()).toBe(1)
     const after = (await tools.get("hardwire_status").execute({}, { sessionID: "ses-1" })).content
     expect(after).toStartWith("hardwire error: disposed:")
   })

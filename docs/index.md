@@ -1,7 +1,7 @@
 ---
 okf_version: "0.3"
 title: "opencode-hardwire documentation"
-description: "Knowledge bundle for opencode-hardwire: architecture, decisions, and operational notes."
+description: "Knowledge bundle for opencode-hardwire: architecture, Desktop workbench tab, decisions, and operational notes."
 ---
 
 # opencode-hardwire Documentation

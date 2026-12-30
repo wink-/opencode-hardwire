@@ -3,6 +3,7 @@ import path from "node:path"
 import { createService, errorText, formatResult, HardwireError, normalizeOptions } from "./logic.ts"
 
 type ToolContext = { sessionID?: string; agent?: string; messageID?: string }
+type RpcRegistration = { dispose?: () => Promise<void> | void }
 type Ctx = {
   options?: unknown
   location?: { directory?: string }
@@ -11,6 +12,27 @@ type Ctx = {
     transform(callback: (editor: { add(tool: any): void }) => void): Promise<{ dispose?: () => Promise<void> | void }>
     list?(): Promise<readonly any[]>
   }
+  rpc?: {
+    register(
+      definition: any,
+      handlers: Record<string, (input: any, context?: any) => any>,
+    ): Promise<RpcRegistration> | RpcRegistration
+  }
+}
+
+// Server-plugin RPC for the Desktop GUI half (opencode-hardwire): it asks for a fresh single-use
+// Hardwire UI link to show in its embedded workbench panel.
+const RPC_ID = "opencode.hardwire"
+const RPC_VIEW_INPUT = { type: "object", properties: {}, additionalProperties: false }
+const RPC_VIEW_OUTPUT = {
+  type: "object",
+  properties: {
+    url: { type: "string" },
+    note: { type: "string" },
+    error: { type: "string" },
+  },
+  required: ["note"],
+  additionalProperties: false,
 }
 
 export default Plugin.define({
@@ -246,6 +268,31 @@ export default Plugin.define({
       registered = tools.length
       cleanups.push(async () => {
         await registration.dispose?.()
+      })
+    }
+    if (typeof ctx.rpc?.register === "function") {
+      const rpcRegistration = await ctx.rpc.register(
+        {
+          id: RPC_ID,
+          methods: {
+            view: { input: RPC_VIEW_INPUT, output: RPC_VIEW_OUTPUT },
+          },
+          events: {},
+        },
+        {
+          view: async (input: any) => {
+            const data = cleanInput(input)
+            if (Object.keys(data).length > 0) throw new Error("view takes no arguments")
+            try {
+              return await service.browserLink()
+            } catch (error) {
+              return { note: "Hardwire did not provide a link", error: errorText(error) }
+            }
+          },
+        },
+      )
+      cleanups.push(async () => {
+        await rpcRegistration?.dispose?.()
       })
     }
     let listed = false
