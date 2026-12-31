@@ -8,7 +8,7 @@ x-lab-stage: evaluated
 x-lab-target: "opencode-plugin"
 x-lab-victory: "An OpenCode V2 server plugin that starts or connects to a local Hardwire daemon, opens a Hardwire chat per OpenCode session/board, and exposes status, open, build, flash, monitor and virtual-board tools with tests, isolated-server load verification, and a real Hardwire headless run"
 x-lab-created: "2026-12-30T15:18:43Z"
-x-lab-updated: "2026-12-31T12:23:46Z"
+x-lab-updated: "2026-12-31T15:09:56Z"
 ---
 
 # opencode-hardwire
@@ -25,7 +25,7 @@ OpenCode agents can write firmware; Hardwire supplies the missing board layer: b
 - Session mapping: `hardwire_open` resolves the OpenCode session directory, matches/creates a Hardwire chat for a virtual board or USB device, and remembers it per OpenCode session.
 - Tools: `hardwire_status`, `hardwire_open`, `hardwire_build`, `hardwire_flash` (real boards require `confirm: true`), `hardwire_monitor`, `hardwire_virtual` (`pins`, `logic`, `screenshot`, `reset`, `simulate`, `debug`), `hardwire_skill` (list/read Hardwire's built-in hardware skills), and `hardwire_view` (fresh single-use UI link), plus the `opencode.hardwire/view` RPC for the Desktop GUI half.
 - Bundled OpenCode `hardwire` skill registered at setup (`ctx.skill.transform`); Hardwire skill files read from `skillsDir`, `cwd/hardwire/skills` or a Python probe.
-- Desktop GUI half (`gui/`): opens the Hardwire workbench in the routed session's side-panel browser tab through `Contracts.Use("browser")`, using the `#workbench` fragment handled by the patched Hardwire page (rail/chat/composer hidden, workbench only), records auto-open per session, and offers `/hardwire`.
+- Desktop GUI half (`gui/`): opens the Hardwire workbench in the routed session's side-panel browser tab through `Contracts.Use("browser")`, using the `#workbench` fragment handled by the patched Hardwire page (rail/chat/composer hidden, workbench only), records its own tab handle per session, opens only on `/hardwire` (nothing opens on its own), and offers `/hardwire`.
 - Job handling: polls/wait for long Hardwire jobs, converts Hardwire refusals into clear tool errors, caps output size, never logs tokens/cookies or credentials.
 - Upstream watch: `scripts/upstream-watch.py` snapshots releases and the files/patch targets this plugin depends on (daily lab automation reviews changes).
 - Tests (Bun + fake Hardwire server), GUI/package/patch tests against the OpenCode 2.6.7 declaration allowlist, isolated OpenCode 2.6.7 load, live headless Hardwire verification (QEMU ESP32-C5 serial/monitor/debug, AVR Uno build), live `#workbench` page check, and OKF docs.

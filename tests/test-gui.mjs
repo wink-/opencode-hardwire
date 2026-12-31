@@ -260,7 +260,7 @@ const settle = async () => {
   await flush()
 }
 
-// --- registration and first auto-open ------------------------------------------------------------
+// --- registration: nothing opens on its own; the command opens the workbench --------------------
 {
   const context = createContext()
   entry.__setup(context.ctx)
@@ -271,6 +271,10 @@ const settle = async () => {
   assert.equal(command.bind, undefined)
   assert.deepEqual(command.slash, { name: "hardwire" })
   await settle()
+  assert.equal(context.rpcCalls.length, 0, "a loaded session starts nothing")
+  assert.equal(context.opens.length, 0)
+  context.commands[0].run()
+  await settle()
   assert.deepEqual(context.rpcCalls, [["opencode.hardwire", "view", {}]])
   assert.equal(context.opens.length, 1)
   assert.deepEqual(context.opens[0].slice(0, 2), ["ses_1", "http://127.0.0.1:9999/?token=t1#workbench"])
@@ -280,44 +284,22 @@ const settle = async () => {
   assert.equal(context.toasts.length, 0)
 }
 
-// --- a second start of Desktop relies on the saved tab; it still starts Hardwire ---------------
+// --- a restored tab, a routing change and the browser becoming ready open nothing on their own -----
 {
-  const context = createContext()
+  const context = createContext({ routed: null, browserState: "pending" })
   context.store.set("ses_1", { opened: true, handle: "old-btab" })
   entry.__setup(context.ctx)
   await settle()
-  assert.equal(context.rpcCalls.length, 1, "the RPC still starts Hardwire for the restored tab")
-  assert.equal(context.opens.length, 0, "no second tab is opened")
-  assert.equal(context.fallbackOpens.length, 0)
-  assert.equal(context.toasts.length, 0)
-}
-
-// --- waits for the routed session and the browser contract --------------------------------------
-{
-  const context = createContext({ routed: null })
-  entry.__setup(context.ctx)
-  await settle()
-  assert.equal(context.rpcCalls.length, 0)
   context.routeTo(sessions[0])
   await settle()
-  assert.equal(context.rpcCalls.length, 1)
-  assert.equal(context.opens.length, 1)
-  context.routeTo(sessions[1])
-  await settle()
-  assert.equal(context.rpcCalls.length, 1, "another routed session does not auto-open")
-  assert.equal(context.opens.length, 1)
-}
-
-{
-  const context = createContext({ browserState: "pending" })
-  entry.__setup(context.ctx)
-  await settle()
-  assert.equal(context.rpcCalls.length, 0)
-  assert.equal(context.opens.length, 0)
   context.setBrowserState("active")
   await settle()
-  assert.equal(context.rpcCalls.length, 1)
-  assert.equal(context.opens.length, 1)
+  context.routeTo(sessions[1])
+  await settle()
+  assert.equal(context.rpcCalls.length, 0, "no RPC is made until the command runs")
+  assert.equal(context.opens.length, 0, "no tab opens until the command runs")
+  assert.equal(context.closes.length, 0, "the restored tab is left alone")
+  assert.equal(context.toasts.length, 0)
 }
 
 // --- the command opens a fresh tab and closes its own previous handle ---------------------------
@@ -325,7 +307,12 @@ const settle = async () => {
   const context = createContext()
   entry.__setup(context.ctx)
   await settle()
+  assert.equal(context.opens.length, 0)
+  context.commands[0].run()
+  await settle()
+  assert.equal(context.rpcCalls.length, 1)
   assert.equal(context.opens.length, 1)
+  assert.deepEqual(context.closes, [], "nothing to close on the first command")
   context.commands[0].run()
   await settle()
   assert.equal(context.rpcCalls.length, 2)
@@ -351,6 +338,9 @@ const settle = async () => {
   })
   entry.__setup(context.ctx)
   await settle()
+  assert.equal(context.toasts.length, 0, "nothing runs on its own")
+  context.commands[0].run()
+  await settle()
   assert.equal(context.toasts.length, 1)
   assert.equal(context.toasts[0][0], "error")
   assert.equal(context.toasts[0][1], "Hardwire")
@@ -372,6 +362,9 @@ const settle = async () => {
   })
   entry.__setup(context.ctx)
   await settle()
+  assert.equal(context.toasts.length, 0, "nothing runs on its own")
+  context.commands[0].run()
+  await settle()
   assert.equal(context.toasts.length, 1)
   assert.match(context.toasts[0][2], /Hardwire exited \(code=1\)/)
   assert.equal(context.opens.length, 0)
@@ -381,6 +374,9 @@ const settle = async () => {
 {
   const context = createContext({ canOpen: false })
   entry.__setup(context.ctx)
+  await settle()
+  assert.equal(context.toasts.length, 0, "nothing runs on its own")
+  context.commands[0].run()
   await settle()
   assert.equal(context.toasts.length, 1)
   assert.match(context.toasts[0][2], /cannot be opened/)
@@ -402,10 +398,13 @@ const settle = async () => {
   const context = createContext({ attached: false })
   entry.__setup(context.ctx)
   await settle()
+  assert.equal(context.toasts.length, 0, "nothing runs on its own")
+  context.commands[0].run()
+  await settle()
   assert.equal(context.toasts.length, 1)
   assert.match(context.toasts[0][2], /session currently on screen/)
   assert.equal(context.opens.length, 0)
 }
 
 assert.equal(warns.length, 0, `the plugin warned: ${warns.join("; ")}`)
-console.log("GUI tests passed (opencode-hardwire: browser contract, workbench link hash, auto-open, command, error paths)")
+console.log("GUI tests passed (opencode-hardwire: browser contract, workbench link hash, opt-in open on /hardwire, command, error paths)")

@@ -23,7 +23,7 @@ OpenCode remains the agent. Hardwire supplies the board layer: board cards, buil
 
 - Registers the bundled OpenCode `hardwire` skill at server startup (`ctx.skill.transform`), so sessions loading the plugin see it without a separate skills install. Hardwire's own skill files are read from the Hardwire checkout (`cwd`), the `skillsDir` option, or the Python package named by `command`.
 - Registers a server-plugin RPC `opencode.hardwire/view` returning a fresh single-use Hardwire UI link for the Desktop GUI half.
-- Ships a Desktop GUI plugin (`gui/`) that opens Hardwire's workbench in a side-panel browser tab of the routed session, once per session, and offers `/hardwire` to open a fresh workbench tab. It is the official browser-contract route (`Contracts.Use("browser")`), so it works for sessions on remote servers too.
+- Ships a Desktop GUI plugin (`gui/`) that opens Hardwire's workbench in a side-panel browser tab of the routed session on `/hardwire` (or the palette command) and never on its own. It is the official browser-contract route (`Contracts.Use("browser")`), so it works for sessions on remote servers too.
 
 ## Hardwire workbench tab
 
@@ -53,7 +53,7 @@ Invoke-WebRequest "https://raw.githubusercontent.com/wink-/opencode-hardwire/mai
 
 The installer downloads `gui/plugin.toml` and `gui/init.js` into `%LOCALAPPDATA%\opencode-hardwire\<ref>\gui\` and junctions `%APPDATA%\rune-opencode\plugins\opencode-hardwire` to it. Restart OpenCode Desktop and choose **Enable** when asked; it requests the `embeds` and `server-rpc` capabilities. On macOS/Linux, copy `gui/plugin.toml` and `gui/init.js` into `<data>/plugins/opencode-hardwire/` (`<data>` is `~/Library/Application Support/rune-opencode` on macOS and the app's data directory on Linux) and restart Desktop.
 
-On first load for a session the plugin asks the server RPC for a fresh link, appends `#workbench`, and opens it as a plugin-owned browser tab. It records that it opened the tab in a session store, so later Desktop starts rely on the restored tab (keep the Hardwire daemon running via the RPC, now done on start) instead of opening duplicates. Run `/hardwire` (or the command palette's **Hardwire: open the workbench tab**) to open a fresh tab on demand; it closes its own previous tab first when that tab still belongs to the plugin.
+The workbench tab opens only on request: run `/hardwire` (or the command palette's **Hardwire: open the workbench tab**). The plugin then asks the server RPC for a fresh link (which starts the Hardwire daemon when it is not running), appends `#workbench`, and opens the tab; it closes its own previous tab first when that tab still belongs to the plugin. Nothing opens when a session loads or Desktop starts; a tab the layout restored keeps working on the fixed port with Hardwire's persisted cookie, so the daemon stays up for it after the first `/hardwire`.
 
 ## Headless vs in-page boards
 
@@ -128,7 +128,7 @@ The GUI tests run in Node against a strict mock host that checks every spec/serv
 
 - In-page virtual boards need the Hardwire workbench page open; the plugin opens a tab but a closed tab stops them until `/hardwire` is run again.
 - The `#workbench` only layout needs the patched Hardwire checkout (see above).
-- Auto-open happens once per session; on later Desktop starts the saved browser tab is reused. `/hardwire` opens a fresh tab (and may add a second tab if the previous one is still open after user interaction took over its handle).
+- Opt-in only: nothing opens on its own; `/hardwire` opens a fresh tab (and may add a second tab if the previous one is still open after user interaction took over its handle).
 - Hardwire's `/api/run` can block up to 50 s per call; long builds are polled with `wait`, bounded by `jobTimeoutMs` (default 5 min).
 - The plugin keeps one Hardwire daemon per plugin instance and kills it on unload; a daemon started separately is not adopted.
 - Tool output is JSON text, capped at `maxOutputChars`; screenshot images inside JSON can be truncated; use the Hardwire page for full visuals.

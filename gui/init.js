@@ -11,10 +11,10 @@
 // (3D Wiring, Virtual Screen, Build Guide, Hardware Explorer, serial monitor). OpenCode keeps
 // its own composer at the bottom of the session.
 //
-// The tab is opened once per session: a session store flag records that this plugin has
-// opened it, so starting Desktop again does not add another tab while the saved browser tab is
-// restored by the layout. The `/hardwire` command (palette or slash) opens a fresh workbench
-// tab on demand, closing its previous own tab first when that tab still belongs to it.
+// The workbench tab opens only on request: the `/hardwire` command (palette or slash) asks the
+// server RPC for a fresh link and opens the tab, closing its previous own tab first when that tab
+// still belongs to it. Nothing opens on its own when a session loads or Desktop starts; a tab the
+// layout restored keeps working on the fixed port with Hardwire's persisted cookie.
 //
 // CommonJS, because OpenCode's Rune GUI plugin host loads gui/*.js as Psychoscript/CommonJS.
 
@@ -72,7 +72,6 @@ module.exports = plugin.defineWindow((ctx) => {
   const uiState = Store.SessionValue(STORE, { opened: false, handle: "" })
 
   let connecting = false
-  let autoTried = false
   let lastError = ""
 
   function routed() {
@@ -116,8 +115,7 @@ module.exports = plugin.defineWindow((ctx) => {
     } catch (error) {}
   }
 
-  async function ensure(options) {
-    const force = !!(options && options.force)
+  async function ensure() {
     if (connecting) return
     connecting = true
     try {
@@ -131,16 +129,8 @@ module.exports = plugin.defineWindow((ctx) => {
       }
       const link = workbenchLink(out.url)
       const current = sessionUi(session.id)
-      // Auto-open once per session. Later starts of Desktop rely on the saved browser tab,
-      // which keeps working on the fixed port with Hardwire's persisted cookie; the RPC call
-      // above has already started Hardwire for it.
-      if (!force && current.opened) return
-
       const api = browserApi()
-      if (!api) {
-        if (force) throw new Error("The OpenCode browser is not ready yet.")
-        return
-      }
+      if (!api) throw new Error("The OpenCode browser is not ready yet.")
       if (typeof api.attached === "function" && !api.attached(session.id)) {
         throw new Error("Open the Hardwire workbench in the session currently on screen.")
       }
@@ -148,7 +138,7 @@ module.exports = plugin.defineWindow((ctx) => {
         throw new Error("The Hardwire page cannot be opened in this session's browser tab.")
       }
 
-      if (force) closeOwnedTab(api, session.id, current.handle)
+      closeOwnedTab(api, session.id, current.handle)
       let handle = ""
       if (api.experimental && typeof api.experimental.open === "function") {
         handle = String(api.experimental.open(session.id, link) || "")
@@ -174,21 +164,7 @@ module.exports = plugin.defineWindow((ctx) => {
     requiresSession: true,
     slash: { name: "hardwire" },
     run() {
-      task.spawn(() => ensure({ force: true }))
+      task.spawn(() => ensure())
     },
   })
-
-  // Try once when the window, the browser contract and a routed session are all ready. If the
-  // session is not routed yet or the browser plugin is still starting, each signal calls back.
-  function tryAuto() {
-    if (autoTried) return
-    if (!routed()) return
-    if (!browserApi()) return
-    autoTried = true
-    task.spawn(() => ensure({ force: false }))
-  }
-
-  browser.Changed.Connect(tryAuto)
-  Sessions.RoutedChanged.Connect(tryAuto)
-  tryAuto()
 })

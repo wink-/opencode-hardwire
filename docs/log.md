@@ -1,6 +1,7 @@
 # Documentation Update Log
 
 ## 2026-12-31
+* **Update**: Opt-in only (0.2.1): the Desktop GUI half no longer opens the workbench tab when a session loads or Desktop starts; `/hardwire` (palette or slash) opens it, closing the plugin's previous own tab first. A restored tab keeps working on the fixed port with the persisted cookie. Tests assert that loading, routing changes and the browser becoming ready make no RPC and open nothing.
 * **Update**: Upstream Hardwire 1.1.28 upgrade check: the watched API contract change is additive (`logic` gains an optional `vcd` capture argument and two optional return fields) and the `sensor-driver` skill changed in content only; `server.py`, `main.js`, `shell.css` and `skills.py` are unchanged, both patches apply. Live install moved from patched 1.1.22 to patched 1.1.28 (pin updated; watcher Status OK). Fake-Hardwire fixture and assertions now report 1.1.28.
 
 ## 2026-12-30

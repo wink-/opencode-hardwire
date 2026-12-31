@@ -60,3 +60,8 @@ A Hardwire 1.1.19 checkout, launched via plugin config `command:["python3","-m",
 - In-page virtual boards (Uno/Pico/ESP32/S3/C3/C6) need the Hardwire page open; the server tools expose Hardwire's `no_page` refusal and the workbench tab keeps the page open when opened by the Desktop GUI half.
 - Real USB flashing/monitor and Renode boards were not exercised (no hardware/Renode installed); confirmation gate is unit tested.
 - Long-running jobs beyond the 50 s Hardwire call budget use `wait` polling; the fake server covers running→done transitions, not a multi-minute real build.
+
+## Opt-in workbench tab (2026-12-31)
+
+- Rob asked that Hardwire start only when asked. The Desktop GUI half no longer auto-opens the workbench tab on session load or Desktop start; `/hardwire` (palette or slash) opens it, closing the plugin's previous own tab first. The server half was already lazy: the daemon starts on the first Hardwire tool call and is then kept managed (restarted by the next tool call if it is down). No idle stop was added: an in-page workbench tab talks to the daemon directly, which the plugin cannot see, so an idle timer would stop the daemon under an active tab.
+- `node tests/test-gui.mjs`: loading a session, routing changes, a restored tab and the browser becoming ready make no RPC and open nothing; the command opens the tab; error paths toast only after the command runs. 18 Bun tests, package and patch suites unchanged.
