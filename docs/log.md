@@ -1,5 +1,8 @@
 # Documentation Update Log
 
+## 2026-12-31
+* **Update**: Upstream Hardwire 1.1.28 upgrade check: the watched API contract change is additive (`logic` gains an optional `vcd` capture argument and two optional return fields) and the `sensor-driver` skill changed in content only; `server.py`, `main.js`, `shell.css` and `skills.py` are unchanged, both patches apply. Live install moved from patched 1.1.22 to patched 1.1.28 (pin updated; watcher Status OK). Fake-Hardwire fixture and assertions now report 1.1.28.
+
 ## 2026-12-30
 * **Update**: Added `scripts/upstream-watch.py` (Keven-Crick/hardwire release + watched files + patch-pattern checks, snapshots/diffs under lab operations) and bumped the live Hardwire checkout and documented pin to 1.1.22 (patch re-applied; no breaking changes since 1.1.19).
 * **Update**: Added the bundled OpenCode `hardwire` skill (`skill.ts`, registered with `ctx.skill.transform`), the `hardwire_skill` tool and `hardwire-skills.ts` parser/locator for Hardwire's built-in skills (`bare-metal`, `sensor-driver`, `github-leapfrog`, `print3d-enclosure`, `reverse-engineering`, `team-scale`), plus `skillsDir` option; recorded D10 and live skill/skill-tool verification.

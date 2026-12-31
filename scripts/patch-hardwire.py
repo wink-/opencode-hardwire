@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Patch an installed Hardwire checkout (verified on 1.1.19 and 1.1.22) for the opencode-hardwire workbench tab.
+"""Patch an installed Hardwire checkout (verified on 1.1.19, 1.1.22 and 1.1.28) for the opencode-hardwire workbench tab.
 
 Two small edits, idempotent:
 

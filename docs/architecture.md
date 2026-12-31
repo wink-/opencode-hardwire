@@ -44,4 +44,4 @@ status: stable
 - Fixed `port` (recommended 8765) plus Hardwire's persisted browser cookie keep a restored workbench tab on the same origin and signed in across daemon restarts.
 - The plugin never handles Hardwire agent credentials, never prompts an agent, and never installs tools (`arduino-cli`, QEMU, Renode, ESP-IDF) — it reports missing items with install hints via `hardwire_status`.
 - Local-first: Hardwire binds `127.0.0.1`; no network listener is added by the plugin.
-- Hardwire's HTTP API is alpha and version-dependent (verified against 1.1.19 and 1.1.22; contract includes `find`/`run`, 16 verbs). The patch script matches 1.1.19–1.1.22 sources and fails closed when patterns differ.
+- Hardwire's HTTP API is alpha and version-dependent (verified against 1.1.19, 1.1.22 and 1.1.28; contract includes `find`/`run`, 16 verbs). The patch script matches 1.1.19–1.1.22 sources and fails closed when patterns differ.

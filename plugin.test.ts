@@ -114,7 +114,7 @@ describe("opencode-hardwire plugin", () => {
 
     const status = await tools.get("hardwire_status").execute({}, { sessionID: "ses-1" })
     const statusData = parse(status.content)
-    expect(statusData.hardwire).toBe("1.1.22")
+    expect(statusData.hardwire).toBe("1.1.28")
     expect(statusData.boards.virtualReady).toContain("esp32-c5")
 
     const opened = parse((await tools.get("hardwire_open").execute({ board: "esp32-c5" }, { sessionID: "ses-1" })).content)
