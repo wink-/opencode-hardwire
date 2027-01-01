@@ -6,7 +6,9 @@
 // whose browser tabs reach the server's loopback through OpenCode's tunnel). The URL is the
 // single-use link from the server `opencode-hardwire` plugin's RPC (`opencode.hardwire/view`)
 // plus the `#workbench` fragment. The server plugin starts Hardwire on its fixed port and hands
-// out the link; the patched Hardwire page reads `#workbench` and adopts a stylesheet that hides
+// out the link; the Hardwire page answers `#workbench` itself from 1.2.0 (workbench only while
+// the server is online and no session needs the user, the full page otherwise), and on 1.1.19 to
+// 1.1.28 the patch script (`scripts/patch-hardwire.py`) makes it adopt a stylesheet that hides
 // its own agents rail, chat, composer and narrow-screen switcher, leaving only the workbench
 // (3D Wiring, Virtual Screen, Build Guide, Hardware Explorer, serial monitor). OpenCode keeps
 // its own composer at the bottom of the session.

@@ -5,7 +5,8 @@ Fetches the latest GitHub release plus the files this plugin cares about (the HT
 contract, Hardwire's server auth/cookie line, the static layout that the #workbench patch
 targets, the shell CSS and the skills format), stores snapshots under
 ~/lab/operations/hardwire-watch/, diffs against the last snapshot, checks that the patch
-patterns still exist, and writes latest-report.md for the daily Oracle review automation.
+patterns still exist (or that Hardwire answers #workbench itself, as 1.2.0 and later do), and
+writes latest-report.md for the daily Oracle review automation.
 
 Public data only; never commits snapshots or diffs to Git. Exits 0 with Status OK or
 Status CHANGED; exits 1 with Status FAILED when a source cannot be fetched.
@@ -16,6 +17,7 @@ import argparse
 import difflib
 import hashlib
 import json
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -37,6 +39,9 @@ WATCH_FILES = [
 PATCH_TARGETS = ["hardwire/static/js/main.js", "hardwire/server.py"]
 MAIN_MARK = "opencode-hardwire: #workbench"
 COOKIE_OLD = '        self.cookie, self.token = before.get("cookie") or secrets.token_urlsafe(32), secrets.token_urlsafe(24)\n'
+# Native #workbench (Hardwire 1.2.0+): the same two signals scripts/patch-hardwire.py uses.
+NATIVE_JS = re.compile(r"""location\.hash\s*===?\s*['"`]#workbench['"`]""")
+NATIVE_CSS = re.compile(r"""data-mode\s*=\s*['"]?workbench\b""")
 
 
 def utcnow() -> str:
@@ -166,10 +171,20 @@ def main(argv: list[str]) -> int:
 
         # Patch precondition checks (does not modify anything).
         main_text = file_data["hardwire/static/js/main.js"].decode("utf-8", "replace")
+        css_text = file_data["hardwire/static/css/shell.css"].decode("utf-8", "replace")
         server_text = file_data["hardwire/server.py"].decode("utf-8", "replace")
-        main_ok = MAIN_MARK in main_text or "connect();" in main_text
+        native = bool(NATIVE_JS.search(main_text) or NATIVE_CSS.search(css_text))  # 1.2.0+: nothing to inject
+        main_ok = MAIN_MARK in main_text or native or "connect();" in main_text
         server_ok = "browser_cookie" in server_text or COOKIE_OLD in server_text
-        patch_notes.append(f"hardwire/static/js/main.js: {'already patched' if MAIN_MARK in main_text else ('patch pattern present' if main_ok else 'PATCH PATTERN MISSING - review')}")
+        if MAIN_MARK in main_text:
+            main_state = "already patched"
+        elif native:
+            main_state = "native #workbench present"
+        elif "connect();" in main_text:
+            main_state = "patch pattern present"
+        else:
+            main_state = "PATCH PATTERN MISSING - review"
+        patch_notes.append(f"hardwire/static/js/main.js: {main_state}")
         patch_notes.append(f"hardwire/server.py: {'already patched' if 'browser_cookie' in server_text else ('patch pattern present' if server_ok else 'PATCH PATTERN MISSING - review')}")
         if not main_ok or not server_ok:
             changes.append("patch target pattern needs review")

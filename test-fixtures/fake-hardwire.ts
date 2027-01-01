@@ -67,7 +67,7 @@ const server = Bun.serve({
     }
 
     if (req.method === "GET" && url.pathname === "/api/state") {
-      return json(200, { version: "1.1.28", home: "/tmp/fake-home", sessions, agents, boards, devices, tools, jobs: [] })
+      return json(200, { version: "1.2.1", home: "/tmp/fake-home", sessions, agents, boards, devices, tools, jobs: [] })
     }
     if (req.method === "POST" && url.pathname === "/api/sessions") {
       const body = await req.json()
@@ -123,7 +123,7 @@ const server = Bun.serve({
   },
 })
 
-console.log(`  Hardwire 1.1.28\n  Open: http://127.0.0.1:${server.port}/?token=${token}\n  Stop: Ctrl+C`)
+console.log(`  Hardwire 1.2.1\n  Open: http://127.0.0.1:${server.port}/?token=${token}\n  Stop: Ctrl+C`)
 process.on("SIGTERM", () => {
   server.stop(true)
   process.exit(0)

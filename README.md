@@ -29,10 +29,10 @@ OpenCode remains the agent. Hardwire supplies the board layer: board cards, buil
 
 The workbench tab shows only Hardwire's workbench: 3D Wiring, Virtual Screen, Build Guide, Hardware Explorer and the serial monitor, while OpenCode keeps its own composer at the bottom of the session. In-page virtual boards (Uno, Pico, ESP32/S3/C3/C6) run in that open page.
 
-The page side needs two small Hardwire edits (`scripts/patch-hardwire.py`, idempotent):
+The page side needs one small Hardwire edit, and a second one only on Hardwire before 1.2.0 (`scripts/patch-hardwire.py`, idempotent; verified on 1.1.19, 1.1.22, 1.1.28, 1.2.0 and 1.2.1):
 
-1. `hardwire/static/js/main.js`: when the URL fragment is `#workbench`, adopt a constructed stylesheet that hides Hardwire's agents rail, chat, composer and narrow-screen switcher. A constructed stylesheet is used because Hardwire's CSP (`style-src 'self'`) refuses a script-inserted `<style>` element.
-2. `hardwire/server.py`: keep Hardwire's browser cookie in its own store across fresh starts so an already-open tab keeps working after the daemon restarts on its fixed port.
+1. `hardwire/server.py` (every verified version): keep Hardwire's browser cookie in its own store across fresh starts so an already-open tab keeps working after the daemon restarts on its fixed port.
+2. `hardwire/static/js/main.js` (Hardwire 1.1.19–1.1.28 only): when the URL fragment is `#workbench`, adopt a constructed stylesheet that hides Hardwire's agents rail, chat, composer and narrow-screen switcher. A constructed stylesheet is used because Hardwire's CSP (`style-src 'self'`) refuses a script-inserted `<style>` element. Hardwire 1.2.0 and later answer `#workbench` themselves (`data-mode="workbench"` set by the page, with rules in `shell.css`), and deliberately show the full page again while a session asks the user something or the server is offline. The script detects that (`native #workbench present; injection skipped`) and injects nothing, because the unconditional injected sheet would keep those prompts hidden; it refuses an injected block still sitting in such a checkout.
 
 Apply the patch to the Hardwire checkout the server plugin runs:
 
@@ -41,7 +41,7 @@ python3 scripts/patch-hardwire.py ~/.local/share/hardwire
 python3 scripts/patch-hardwire.py ~/.local/share/hardwire --check
 ```
 
-Without the patch, Hardwire's own **Use the whole width** button still hides the chat and rail for the current page view; reloading the tab returns to the three-column layout.
+Without the injection (Hardwire before 1.2.0, or an unpatched checkout), Hardwire's own **Use the whole width** button still hides the chat and rail for the current page view; reloading the tab returns to the three-column layout.
 
 The Desktop GUI half is installed on the machine running OpenCode Desktop (a window attached to a remote server never loads GUI plugins from that server). On Windows:
 
@@ -65,7 +65,7 @@ The workbench tab opens only on request: run `/hardwire` (or the command palette
 ## Requirements
 
 - OpenCode 2.6.7+ with V2 server plugins (tested against 2.6.7 contracts). The GUI half targets Desktop contract 1.22 on 2.6.7.
-- Hardwire installed (`uv tool install hardwire` or `hardwire` on `PATH`), or a Hardwire checkout run with `command: ["python3","-m","hardwire"]` and `cwd`; patch it with `scripts/patch-hardwire.py` for the workbench-only tab view.
+- Hardwire installed (`uv tool install hardwire` or `hardwire` on `PATH`), or a Hardwire checkout run with `command: ["python3","-m","hardwire"]` and `cwd`; patch it with `scripts/patch-hardwire.py` (the persisted cookie on every version; the workbench-only tab view on Hardwire before 1.2.0, which has it built in).
 - Any build/flash/simulator tools you want Hardwire to use (arduino-cli, ESP-IDF, QEMU, Renode, esptool, etc.) on Hardwire's `PATH`; `hardwire_status` reports what is found and what is missing.
 
 ## Configuration
@@ -115,19 +115,19 @@ Notes:
 ## Development
 
 ```bash
-bash scripts/test.sh         # bun tests (18), Desktop GUI contract/package tests, patch test
+bash scripts/test.sh         # bun tests (18), Desktop GUI contract/package tests, patch tests (1.1.x and 1.2.0-shaped pages)
 bash eval/evaluate.sh        # tests + OKF validation
 bash scripts/isolated-load.sh --fail-closed  # disposable OpenCode 2.6.7 load
 ```
 
 The GUI tests run in Node against a strict mock host that checks every spec/service/context member against the OpenCode 2.6.7 declaration allowlist (`tests/contracts/`). The GUI half cannot run on this Linux worker (no Desktop binary), so its live check is separate.
 
-`EVIDENCE.md` records the live Hardwire 1.1.19 verification (real daemon, real QEMU ESP32-C5 headless run, real AVR Uno build, `#workbench` page in the OpenCode browser) and the 1.1.22 upgrade check.
+`EVIDENCE.md` records the live Hardwire 1.1.19 verification (real daemon, real QEMU ESP32-C5 headless run, real AVR Uno build, `#workbench` page in the OpenCode browser) and the 1.1.22, 1.1.28, 1.2.0 and 1.2.1 upgrade checks.
 
 ## Limitations
 
 - In-page virtual boards need the Hardwire workbench page open; the plugin opens a tab but a closed tab stops them until `/hardwire` is run again.
-- The `#workbench` only layout needs the patched Hardwire checkout (see above).
+- On Hardwire before 1.2.0 the `#workbench`-only layout needs the patched checkout (see above); 1.2.0 and later have it built in and show the full page again while Hardwire asks for confirmation or the server is offline.
 - Opt-in only: nothing opens on its own; `/hardwire` opens a fresh tab (and may add a second tab if the previous one is still open after user interaction took over its handle).
 - Hardwire's `/api/run` can block up to 50 s per call; long builds are polled with `wait`, bounded by `jobTimeoutMs` (default 5 min).
 - The plugin keeps one Hardwire daemon per plugin instance and kills it on unload; a daemon started separately is not adopted.
@@ -153,4 +153,4 @@ The GUI tests run in Node against a strict mock host that checks every spec/serv
 
 ## Keeping up with upstream Hardwire
 
-`python3 scripts/upstream-watch.py` checks the latest Keven-Crick/hardwire release, the watched files this plugin depends on (`api-contract.json`, `server.py`, `static/js/main.js`, `static/css/shell.css`, `skills.py`), the skills listing and whether the patch patterns still exist. It writes snapshots, diffs and `latest-report.md` under `~/lab/operations/hardwire-watch/` (public data only, never committed) and exits 0 for OK or CHANGED, 1 for FAILED. A daily lab automation reviews the report and updates the pinned Hardwire copy (1.1.22 at present) when the change is compatible.
+`python3 scripts/upstream-watch.py` checks the latest Keven-Crick/hardwire release, the watched files this plugin depends on (`api-contract.json`, `server.py`, `static/js/main.js`, `static/css/shell.css`, `skills.py`), the skills listing and whether the patch patterns still exist. It writes snapshots, diffs and `latest-report.md` under `~/lab/operations/hardwire-watch/` (public data only, never committed) and exits 0 for OK or CHANGED, 1 for FAILED. A daily lab automation reviews the report and updates the pinned Hardwire copy (1.2.1 at present) when the change is compatible.

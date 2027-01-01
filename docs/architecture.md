@@ -8,7 +8,7 @@ status: stable
 
 # Overview
 
-`opencode-hardwire` has two halves. The **server plugin** (TypeScript, OpenCode server process) leaves Hardwire (Python) as the engine and exposes its board verbs as OpenCode tools, plus an RPC (`opencode.hardwire/view`) that returns a fresh single-use Hardwire UI link for the Desktop GUI half. The plugin spawns Hardwire lazily as a loopback child process, authenticates with Hardwire's one-time token/cookie exchange, and maps each OpenCode session to a Hardwire chat. The **Desktop GUI plugin** (`gui/`, Rune Psychoscript/CommonJS) uses the `browser` contract to open the linked page with `#workbench` in a session side-panel browser tab; the patched Hardwire page reads that fragment and shows only the workbench.
+`opencode-hardwire` has two halves. The **server plugin** (TypeScript, OpenCode server process) leaves Hardwire (Python) as the engine and exposes its board verbs as OpenCode tools, plus an RPC (`opencode.hardwire/view`) that returns a fresh single-use Hardwire UI link for the Desktop GUI half. The plugin spawns Hardwire lazily as a loopback child process, authenticates with Hardwire's one-time token/cookie exchange, and maps each OpenCode session to a Hardwire chat. The **Desktop GUI plugin** (`gui/`, Rune Psychoscript/CommonJS) uses the `browser` contract to open the linked page with `#workbench` in a session side-panel browser tab; the Hardwire page reads that fragment and shows only the workbench (by itself from 1.2.0; through the patch script's stylesheet on 1.1.19–1.1.28).
 
 # Components
 
@@ -23,7 +23,7 @@ status: stable
 | Bundled skill | OpenCode skill `hardwire` content registered with `ctx.skill.transform` | `skill.ts` |
 | Hardwire skills reader | Locates Hardwire's `hardwire/skills/*.md` (from `skillsDir`, `cwd`, or Python import probe) and parses skills/sections/needs for `hardwire_skill` | `hardwire-skills.ts` |
 | GUI plugin | `Contracts.Use("browser")` + `experimental.open` to open the `#workbench` link in the session side-panel browser tab; session store records opened state; `/hardwire` command | `gui/plugin.toml`, `gui/init.js` |
-| Hardwire patch | `#workbench` adopted stylesheet hides rail/chat/composer/phone switcher; persistent browser cookie in Hardwire's store | `scripts/patch-hardwire.py` |
+| Hardwire patch | Persistent browser cookie in Hardwire's store (every verified version); on Hardwire 1.1.19–1.1.28 also the `#workbench` adopted stylesheet that hides rail/chat/composer/phone switcher (1.2.0 and later answer `#workbench` themselves, so nothing is injected there) | `scripts/patch-hardwire.py` |
 | Tests | Bun server tests + fake Hardwire server; Node GUI/package/patch tests with OpenCode 2.6.7 contract allowlist | `logic.test.ts`, `plugin.test.ts`, `tests/*.mjs`, `test-fixtures/fake-hardwire.ts` |
 
 # Interfaces and data flow
@@ -40,8 +40,8 @@ status: stable
 # Boundaries and limits
 
 - In-page virtual boards run only when a Hardwire page has the chat open; headless runs use QEMU boards (`esp32-c5`, `esp32-c61`, `esp32-h2`, `esp32-p4`) or Renode (`stm32f4`).
-- The GUI half uses the official `browser` contract (third-party plugins' direct `BrowserService` calls are gated for remote servers); the page's workbench-only layout comes from the `#workbench` fragment handled by the patched Hardwire page. Without the patch, Hardwire's own "Use the whole width" button hides chat and rail for that page view only.
+- The GUI half uses the official `browser` contract (third-party plugins' direct `BrowserService` calls are gated for remote servers); the page's workbench-only layout comes from the `#workbench` fragment. Hardwire 1.2.0 and later handle it by themselves and show the full page again while a session asks the user something or the server is offline; on 1.1.19–1.1.28 the patched page handles it. Without the injection (an unpatched 1.1.x checkout), Hardwire's own "Use the whole width" button hides chat and rail for that page view only.
 - Fixed `port` (recommended 8765) plus Hardwire's persisted browser cookie keep a restored workbench tab on the same origin and signed in across daemon restarts.
 - The plugin never handles Hardwire agent credentials, never prompts an agent, and never installs tools (`arduino-cli`, QEMU, Renode, ESP-IDF) — it reports missing items with install hints via `hardwire_status`.
 - Local-first: Hardwire binds `127.0.0.1`; no network listener is added by the plugin.
-- Hardwire's HTTP API is alpha and version-dependent (verified against 1.1.19, 1.1.22 and 1.1.28; contract includes `find`/`run`, 16 verbs). The patch script matches 1.1.19–1.1.22 sources and fails closed when patterns differ.
+- Hardwire's HTTP API is alpha and version-dependent (verified against 1.1.19, 1.1.22, 1.1.28, 1.2.0 and 1.2.1; contract includes `find`/`run`, 16 verbs in 1.1.x and 18 in 1.2.0, where the added `render` and `lookup` are gated and unused by the plugin). The patch script matches 1.1.19–1.1.28 sources and fails closed when patterns differ; on 1.2.0 and later it injects nothing and only keeps the persisted cookie.

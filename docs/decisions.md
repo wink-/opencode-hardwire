@@ -14,7 +14,7 @@ status: stable
 
 **Decision:** `opencode-hardwire` is a thin OpenCode V2 server plugin that spawns `hardwire --no-open` and calls its loopback `/api/*` endpoints. Hardwire remains the single source of truth for board facts, build/flash behavior and simulators.
 
-**Consequences:** The plugin depends on Hardwire's HTTP API (alpha, 1.1.19, 1.1.22 and 1.1.28 verified). Upgrading Hardwire may require updating request/response assumptions; tests use a fake server and live evidence pins 1.1.19.
+**Consequences:** The plugin depends on Hardwire's HTTP API (alpha, 1.1.19, 1.1.22, 1.1.28, 1.2.0 and 1.2.1 verified). Upgrading Hardwire may require updating request/response assumptions; tests use a fake server and live evidence pins 1.1.19.
 
 ## D2 — OpenCode is the agent; do not wrap Hardwire's agent loop
 
@@ -58,9 +58,9 @@ status: stable
 
 **Context:** OpenCode Desktop GUI plugins can embed an isolated web surface (`ui.embed`), but third-party `Embeds` contexts are private and do not use the remote-server loopback tunnel; third-party direct `BrowserService` calls are also gated for remote servers. The `Contracts.Use("browser")` contract is the official route for a plugin to open a page in the routed session's side-panel browser, and its tab uses the browser's remote-server tunnel. Hardwire's CSP also refuses script-inserted `<style>` tags, so CSS cannot simply be injected into the page from outside.
 
-**Decision:** The GUI half opens `http://127.0.0.1:<port>/?token=...#workbench` through `Contracts.Use("browser").experimental.open`. The patched Hardwire page reads `#workbench` and adopts a constructed stylesheet (allowed by CSP) that hides Hardwire's rail, chat, composer and narrow-screen switcher, so the workbench fills the tab while OpenCode keeps its composer below the chat. A session store flag avoids reopening a tab on every Desktop start; `/hardwire` opens a fresh one.
+**Decision:** The GUI half opens `http://127.0.0.1:<port>/?token=...#workbench` through `Contracts.Use("browser").experimental.open`. On Hardwire 1.1.19–1.1.28 the patched page reads `#workbench` and adopts a constructed stylesheet (allowed by CSP) that hides Hardwire's rail, chat, composer and narrow-screen switcher, so the workbench fills the tab while OpenCode keeps its composer below the chat. From Hardwire 1.2.0 the page answers `#workbench` itself (`data-mode="workbench"` plus rules in `shell.css`) and nothing is injected, so its deliberate fallback to the full page (a session asking the user something, the server offline) keeps working. A session store flag avoids reopening a tab on every Desktop start; `/hardwire` opens a fresh one.
 
-**Consequences:** The live GUI half depends on a small Hardwire patch (`scripts/patch-hardwire.py`), documented and idempotent. The workbench-only layout persists across page reloads because `#workbench` stays in the URL; the fixed port plus persisted Hardwire cookie let the restored tab keep working after daemon restarts. Without the patch, `#workbench` is ignored and Hardwire's own wide button remains the manual fallback.
+**Consequences:** The live GUI half depends on a small Hardwire patch (`scripts/patch-hardwire.py`), documented and idempotent: the persisted cookie on every verified version, the stylesheet only before 1.2.0. The workbench-only layout persists across page reloads because `#workbench` stays in the URL; the fixed port plus persisted Hardwire cookie let the restored tab keep working after daemon restarts. Without the injection on a 1.1.x checkout, `#workbench` is ignored and Hardwire's own wide button remains the manual fallback.
 
 ## D9 — RPC instead of reading server files for the link
 

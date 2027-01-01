@@ -1,6 +1,6 @@
 {
   "name": "opencode-hardwire",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "description": "OpenCode V2 plugin wrapping Hardwire's local board tools plus a Desktop workbench panel: build, flash, monitor, virtual-board control and the Hardwire workbench in the side panel",

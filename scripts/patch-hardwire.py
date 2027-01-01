@@ -1,22 +1,30 @@
 #!/usr/bin/env python3
-"""Patch an installed Hardwire checkout (verified on 1.1.19, 1.1.22 and 1.1.28) for the opencode-hardwire workbench tab.
+"""Patch an installed Hardwire checkout for the opencode-hardwire workbench tab.
 
-Two small edits, idempotent:
+Verified on Hardwire 1.1.19, 1.1.22, 1.1.28, 1.2.0 and 1.2.1. Two small edits, idempotent:
 
-1. `hardwire/static/js/main.js`: when the page URL fragment is `#workbench`, adopt a
-   constructed stylesheet that hides Hardwire's own rail, chat, composer and narrow-screen
-   switcher and shows only the workbench (3D Wiring, Virtual Screen, Build Guide, Hardware
-   Explorer, serial monitor). Constructed stylesheets are used because Hardwire's CSP
+1. `hardwire/static/js/main.js` (Hardwire before 1.2.0 only): when the page URL fragment is
+   `#workbench`, adopt a constructed stylesheet that hides Hardwire's own rail, chat, composer and
+   narrow-screen switcher and shows only the workbench (3D Wiring, Virtual Screen, Build Guide,
+   Hardware Explorer, serial monitor). Constructed stylesheets are used because Hardwire's CSP
    (`style-src 'self'`) refuses a <style> element inserted by script.
-2. `hardwire/server.py`: keep the browser cookie in Hardwire's own store across fresh starts,
-   so an already-open browser tab keeps working after the daemon restarts on its fixed port.
+   Hardwire 1.2.0 and later answer `#workbench` themselves: `main.js` sets `data-mode="workbench"`
+   when the fragment is `#workbench`, the server is online and no session needs the user, and
+   `shell.css` hides everything but the workbench; otherwise the page shows the full layout again
+   (a question from an agent, the server offline). On such a checkout nothing is injected, so that
+   fallback keeps working: the script reports `native #workbench present; injection skipped`.
+2. `hardwire/server.py` (all verified versions): keep the browser cookie in Hardwire's own store
+   across fresh starts, so an already-open browser tab keeps working after the daemon restarts on
+   its fixed port.
 
 Usage: patch-hardwire.py <hardwire-checkout> [--check]
-Exit 0 when both patches are present or applied; 1 when the expected source is absent.
+Exit 0 when both patches are present, applied, or not needed; 1 when the expected source is absent
+or an injected block is still in a checkout that has the native mode.
 """
 from __future__ import annotations
 
 import pathlib
+import re
 import sys
 
 MARK = "opencode-hardwire: #workbench"
@@ -37,6 +45,12 @@ if (location.hash === '#workbench') {
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, workbenchSheet];
 }
 """
+INJECTED = MAIN_SNIPPET.lstrip("\n") + "\n"  # exactly what patch_main inserts before connect();
+
+# Hardwire 1.2.0+ reads the fragment itself and hides everything but the workbench in CSS. Either
+# signal means the page owns #workbench (quote style is not relied on; the CSS file is optional).
+NATIVE_JS = re.compile(r"""location\.hash\s*===?\s*['"`]#workbench['"`]""")
+NATIVE_CSS = re.compile(r"""data-mode\s*=\s*['"]?workbench\b""")
 
 COOKIE_OLD = '        self.cookie, self.token = before.get("cookie") or secrets.token_urlsafe(32), secrets.token_urlsafe(24)\n'
 COOKIE_NEW = '''        saved_cookie = self.store.get("browser_cookie")
@@ -46,14 +60,29 @@ COOKIE_NEW = '''        saved_cookie = self.store.get("browser_cookie")
 '''
 
 
+def native_workbench(main_text: str, css_path: pathlib.Path) -> bool:
+    if NATIVE_JS.search(main_text):
+        return True
+    try:
+        return bool(NATIVE_CSS.search(css_path.read_text()))
+    except OSError:
+        return False
+
+
 def patch_main(path: pathlib.Path, check: bool) -> tuple[bool, str]:
     text = path.read_text()
+    # Our own injected block tests location.hash too, so it is left out of the probe.
+    if native_workbench(text.replace(INJECTED, ""), path.parent.parent / "css" / "shell.css"):
+        if MARK in text:
+            # The unconditional sheet would hide Hardwire's questions and offline message for good.
+            return False, "native #workbench present but the injected block is still in main.js; reinstall Hardwire to drop it"
+        return True, "native #workbench present; injection skipped"
     if MARK in text:
         return True, "already patched"
     if "connect();" not in text:
         return False, "expected connect(); not found"
     at = text.rfind("connect();")
-    updated = text[:at] + MAIN_SNIPPET.lstrip("\n") + "\n" + text[at:]
+    updated = text[:at] + INJECTED + text[at:]
     if not check:
         path.write_text(updated)
     return True, "applied" if not check else "would apply"
