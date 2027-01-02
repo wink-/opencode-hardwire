@@ -31,7 +31,7 @@ type Ctx = {
   }
 }
 
-// Verified against Hardwire 1.1.19 through 1.2.1 (scripts/patch-hardwire.py covers them all; 1.2.0 and later answer #workbench themselves, so nothing is injected there).
+// Verified against Hardwire 1.1.19 through 1.4.1 (scripts/patch-hardwire.py covers them all; 1.2.0 and later answer #workbench themselves, so nothing is injected there).
 // Server-plugin RPC for the Desktop GUI half (opencode-hardwire): it asks for a fresh single-use
 // Hardwire UI link to show in its embedded workbench panel.
 const RPC_ID = "opencode.hardwire"
@@ -99,12 +99,12 @@ export default Plugin.define({
       {
         name: "hardwire_skill",
         description:
-          "List or read Hardwire's built-in hardware know-how skills from the installed Hardwire package (bare-metal, sensor-driver, github-leapfrog, print3d-enclosure, reverse-engineering, team-scale). No name lists skills and their sections; name gives the overview; name + section returns that section plus any sections it needs. Use before writing drivers, decoding crashes, designing enclosures or starting from open-source hardware projects.",
+          "List or read Hardwire's built-in hardware know-how skills from the installed Hardwire package (bare-metal, fast-graphics, github-leapfrog, print3d-enclosure, reverse-engineering, schematic-to-breadboard, sensor-driver, team-scale). No name lists skills and their sections; name gives the overview; name + section returns that section plus any sections it needs. Use before writing drivers, decoding crashes, designing enclosures or starting from open-source hardware projects.",
         options: { codemode: true },
         input: {
           type: "object",
           properties: {
-            name: { type: "string", description: "Skill name from the list, e.g. bare-metal, sensor-driver, github-leapfrog, print3d-enclosure, reverse-engineering, team-scale" },
+            name: { type: "string", description: "Skill name from the list, e.g. bare-metal, fast-graphics, github-leapfrog, print3d-enclosure, reverse-engineering, schematic-to-breadboard, sensor-driver, team-scale" },
             section: { type: "string", description: "Optional section id within the skill, e.g. swd or protocol; requires name" },
           },
           additionalProperties: false,

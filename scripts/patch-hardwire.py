@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Patch an installed Hardwire checkout for the opencode-hardwire workbench tab.
 
-Verified on Hardwire 1.1.19, 1.1.22, 1.1.28, 1.2.0 and 1.2.1. Two small edits, idempotent:
+Verified on Hardwire 1.1.19, 1.1.22, 1.1.28, 1.2.0, 1.2.1 and 1.4.1. Two small edits, idempotent:
 
 1. `hardwire/static/js/main.js` (Hardwire before 1.2.0 only): when the page URL fragment is
    `#workbench`, adopt a constructed stylesheet that hides Hardwire's own rail, chat, composer and

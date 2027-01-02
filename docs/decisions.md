@@ -14,7 +14,7 @@ status: stable
 
 **Decision:** `opencode-hardwire` is a thin OpenCode V2 server plugin that spawns `hardwire --no-open` and calls its loopback `/api/*` endpoints. Hardwire remains the single source of truth for board facts, build/flash behavior and simulators.
 
-**Consequences:** The plugin depends on Hardwire's HTTP API (alpha, 1.1.19, 1.1.22, 1.1.28, 1.2.0 and 1.2.1 verified). Upgrading Hardwire may require updating request/response assumptions; tests use a fake server and live evidence pins 1.1.19.
+**Consequences:** The plugin depends on Hardwire's HTTP API (alpha, 1.1.19, 1.1.22, 1.1.28, 1.2.0, 1.2.1 and 1.4.1 verified). Upgrading Hardwire may require updating request/response assumptions; tests use a fake server and live evidence pins 1.1.19.
 
 ## D2 — OpenCode is the agent; do not wrap Hardwire's agent loop
 

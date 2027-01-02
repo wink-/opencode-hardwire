@@ -18,7 +18,7 @@ OpenCode remains the agent. Hardwire supplies the board layer: board cards, buil
 | `hardwire_flash` | Flash an artifact id or relative path to the board; real USB boards require `confirm: true` |
 | `hardwire_monitor` | Read serial output for a few seconds, optionally `send` a line or stop on `until` |
 | `hardwire_virtual` | Virtual board actions: `pins`, `logic`, `screenshot`, `reset`, `simulate`, `debug` |
-| `hardwire_skill` | List Hardwire's built-in hardware know-how skills (`bare-metal`, `sensor-driver`, `github-leapfrog`, `print3d-enclosure`, `reverse-engineering`, `team-scale`), or read one skill/section (with the sections it needs) |
+| `hardwire_skill` | List Hardwire's built-in hardware know-how skills (`bare-metal`, `fast-graphics`, `github-leapfrog`, `print3d-enclosure`, `reverse-engineering`, `schematic-to-breadboard`, `sensor-driver`, `team-scale` — the eight of Hardwire 1.4.1), or read one skill/section (with the sections it needs) |
 | `hardwire_view` | Fresh single-use local Hardwire UI link (the Desktop GUI plugin opens it with `#workbench` appended) |
 
 - Registers the bundled OpenCode `hardwire` skill at server startup (`ctx.skill.transform`), so sessions loading the plugin see it without a separate skills install. Hardwire's own skill files are read from the Hardwire checkout (`cwd`), the `skillsDir` option, or the Python package named by `command`.
@@ -29,7 +29,7 @@ OpenCode remains the agent. Hardwire supplies the board layer: board cards, buil
 
 The workbench tab shows only Hardwire's workbench: 3D Wiring, Virtual Screen, Build Guide, Hardware Explorer and the serial monitor, while OpenCode keeps its own composer at the bottom of the session. In-page virtual boards (Uno, Pico, ESP32/S3/C3/C6) run in that open page.
 
-The page side needs one small Hardwire edit, and a second one only on Hardwire before 1.2.0 (`scripts/patch-hardwire.py`, idempotent; verified on 1.1.19, 1.1.22, 1.1.28, 1.2.0 and 1.2.1):
+The page side needs one small Hardwire edit, and a second one only on Hardwire before 1.2.0 (`scripts/patch-hardwire.py`, idempotent; verified on 1.1.19, 1.1.22, 1.1.28, 1.2.0, 1.2.1 and 1.4.1):
 
 1. `hardwire/server.py` (every verified version): keep Hardwire's browser cookie in its own store across fresh starts so an already-open tab keeps working after the daemon restarts on its fixed port.
 2. `hardwire/static/js/main.js` (Hardwire 1.1.19–1.1.28 only): when the URL fragment is `#workbench`, adopt a constructed stylesheet that hides Hardwire's agents rail, chat, composer and narrow-screen switcher. A constructed stylesheet is used because Hardwire's CSP (`style-src 'self'`) refuses a script-inserted `<style>` element. Hardwire 1.2.0 and later answer `#workbench` themselves (`data-mode="workbench"` set by the page, with rules in `shell.css`), and deliberately show the full page again while a session asks the user something or the server is offline. The script detects that (`native #workbench present; injection skipped`) and injects nothing, because the unconditional injected sheet would keep those prompts hidden; it refuses an injected block still sitting in such a checkout.
@@ -122,7 +122,7 @@ bash scripts/isolated-load.sh --fail-closed  # disposable OpenCode 2.6.7 load
 
 The GUI tests run in Node against a strict mock host that checks every spec/service/context member against the OpenCode 2.6.7 declaration allowlist (`tests/contracts/`). The GUI half cannot run on this Linux worker (no Desktop binary), so its live check is separate.
 
-`EVIDENCE.md` records the live Hardwire 1.1.19 verification (real daemon, real QEMU ESP32-C5 headless run, real AVR Uno build, `#workbench` page in the OpenCode browser) and the 1.1.22, 1.1.28, 1.2.0 and 1.2.1 upgrade checks.
+`EVIDENCE.md` records the live Hardwire 1.1.19 verification (real daemon, real QEMU ESP32-C5 headless run, real AVR Uno build, `#workbench` page in the OpenCode browser) and the 1.1.22, 1.1.28, 1.2.0, 1.2.1 and 1.4.1 upgrade checks.
 
 ## Limitations
 
@@ -153,4 +153,4 @@ The GUI tests run in Node against a strict mock host that checks every spec/serv
 
 ## Keeping up with upstream Hardwire
 
-`python3 scripts/upstream-watch.py` checks the latest Keven-Crick/hardwire release, the watched files this plugin depends on (`api-contract.json`, `server.py`, `static/js/main.js`, `static/css/shell.css`, `skills.py`), the skills listing and whether the patch patterns still exist. It writes snapshots, diffs and `latest-report.md` under `~/lab/operations/hardwire-watch/` (public data only, never committed) and exits 0 for OK or CHANGED, 1 for FAILED. A daily lab automation reviews the report and updates the pinned Hardwire copy (1.2.1 at present) when the change is compatible.
+`python3 scripts/upstream-watch.py` checks the latest Keven-Crick/hardwire release, the watched files this plugin depends on (`api-contract.json`, `server.py`, `static/js/main.js`, `static/css/shell.css`, `skills.py`), the skills listing and whether the patch patterns still exist. It writes snapshots, diffs and `latest-report.md` under `~/lab/operations/hardwire-watch/` (public data only, never committed) and exits 0 for OK or CHANGED, 1 for FAILED. A daily lab automation reviews the report and updates the pinned Hardwire copy (1.4.1 at present) when the change is compatible.
